@@ -1,0 +1,4 @@
+# Working on AgentFlow
+Start each session by reading this file, DEVELOPMENT_PLAN.md and PROGRESS.md. Check git status and recent commits within this repository. Explain the next incomplete milestone and implement only that milestone with explicit user authorization. Stop at its boundary.
+Keep changes project-local. Use locked dependencies, typed contracts, tests alongside features and UTC for persisted times. Treat uploaded content as untrusted. Never commit secrets, invent telemetry, present demo output as inference or expose private model reasoning.
+Before committing, run the relevant README checks and integration tests, inspect the diff and staged files for secrets, update progress and changelog, then use Conventional Commits and push verified work when authenticated. Report results, limitations, preview commands and interview takeaways. Never rewrite history or backdate work.
