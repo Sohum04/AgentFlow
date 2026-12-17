@@ -1,0 +1,12 @@
+# Progress
+## Day 1 · 2026-12-17
+Empty directory nested in another repository. Initialized an independent main branch. Python 3.13 available alongside default 3.7. Node 23.1, npm 11.6, Git 2.39, gh 2.107, arm64, eight cores, 8 GiB RAM. Docker absent. Initial gh check signed out.
+
+### Verified locally
+- React workspace, navigation, light and dark modes, developer links, real FastAPI probe and browser screenshot.
+- Two pytest tests, three Vitest tests and one Chrome Playwright test passed. Ruff, mypy, ESLint, Prettier, TypeScript and Vite build passed.
+- Node 24.24.0 installed in ignored .runtime because Node 23 was outside test tooling support. From root use `export PATH="$PWD/.runtime/node_modules/.bin:$PATH"`.
+- Local development only. No authentication, models, workflows, metrics or Docker setup.
+
+### Open Day 1 work
+GitHub CLI login required. Public lookup returned 404. Verify account and repository availability again before creating the public repository, pushing main and checking Actions. CI configured but unverified remotely. Day 2 requires explicit authorization.
