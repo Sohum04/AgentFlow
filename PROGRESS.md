@@ -8,5 +8,5 @@ Empty directory nested in another repository. Initialized an independent main br
 - Node 24.24.0 installed in ignored .runtime because Node 23 was outside test tooling support. From root use `export PATH="$PWD/.runtime/node_modules/.bin:$PATH"`.
 - Local development only. No authentication, models, workflows, metrics or Docker setup.
 
-### Open Day 1 work
-GitHub CLI login required. Public lookup returned 404. Verify account and repository availability again before creating the public repository, pushing main and checking Actions. CI configured but unverified remotely. Day 2 requires explicit authorization.
+### Day 1 publication
+Published [Sohum04/AgentFlow](https://github.com/Sohum04/AgentFlow) on main. Both jobs passed in the [initial Actions run](https://github.com/Sohum04/AgentFlow/actions/runs/50017514244). Updated the checkout and runtime setup actions after GitHub reported Node 20 deprecation warnings. Day 2 requires explicit authorization.
