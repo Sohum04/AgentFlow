@@ -4,3 +4,9 @@ httpx2
 pytest
 ruff
 mypy
+SQLAlchemy>=2,<2.1
+alembic
+psycopg[binary]
+argon2-cffi
+email-validator
+python-dotenv

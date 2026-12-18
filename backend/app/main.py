@@ -2,10 +2,19 @@ import json
 import logging
 from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.middleware.base import RequestResponseEndpoint
+
+from .auth import DB, router
+from .database import Audit, Login, User
 
 app = FastAPI(title="AgentFlow", version="0.1.0")
+app.include_router(router)
 logger = logging.getLogger("uvicorn.error")
 
 
@@ -21,3 +30,56 @@ def health() -> Health:
     result = Health(version=app.version)
     logger.info(json.dumps({"event": "health", **result.model_dump()}))
     return result
+
+
+@app.middleware("http")
+async def protect(request: Request, call_next: RequestResponseEndpoint) -> Response:
+    if not request.url.path.startswith("/api/v1/auth"):
+        return await call_next(request)
+    if request.method not in {"GET", "HEAD"}:
+        if (
+            request.headers.get("x-agentflow") != "1"
+            or request.headers.get("sec-fetch-site") == "cross-site"
+        ):
+            return JSONResponse({"detail": "Missing or invalid request headers"}, 403)
+        length = request.headers.get("content-length", "0")
+        if (
+            not length.isdigit()
+            or len(length) > 4
+            or int(length) > 4096
+            or "transfer-encoding" in request.headers
+        ):
+            return JSONResponse({"detail": "Request too large"}, 413)
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
+    return JSONResponse(
+        {
+            "detail": "Invalid input. Check email and password length (12–128)."
+            if request.url.path in ("/api/v1/auth/login", "/api/v1/auth/register")
+            else "Invalid input"
+        },
+        422,
+    )
+
+
+@app.exception_handler(SQLAlchemyError)
+async def unavailable(request: Request, exc: SQLAlchemyError) -> JSONResponse:
+    logger.error('{"event":"database_error"}')
+    return JSONResponse({"detail": "Database unavailable"}, 503)
+
+
+@app.get("/api/v1/ready", tags=["system"])
+def ready(db: DB) -> dict[str, str]:
+    db.execute(
+        select(User.id, Login.id, Audit.id)
+        .select_from(User)
+        .outerjoin(Login, Login.user_id == User.id)
+        .outerjoin(Audit, Audit.user_id == User.id)
+        .limit(0)
+    )
+    return {"status": "ready"}
