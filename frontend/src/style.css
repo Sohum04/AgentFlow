@@ -419,3 +419,38 @@ input {
     font-size: 9px;
   }
 }
+.auth {
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(ellipse at 50% 0%, var(--tint), var(--bg) 65%);
+}
+.auth article {
+  width: min(100%, 410px);
+  padding: 32px;
+}
+.auth .brand {
+  padding: 0 0 22px;
+  margin-bottom: 24px;
+  height: auto;
+}
+.auth input {
+  margin: 8px 0 18px;
+  background: var(--bg);
+}
+.auth p {
+  margin: 0 0 16px;
+}
+.auth button + button,
+.auth form + button {
+  margin-top: 8px;
+}
+[role="alert"] {
+  color: #fca5a5;
+}
+.light [role="alert"] {
+  color: #991b1b;
+}
+.profile i {
+  flex-shrink: 0;
+}

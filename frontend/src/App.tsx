@@ -1,3 +1,4 @@
+import { Sessions, type User } from "./Account";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -84,7 +85,7 @@ function Illustration() {
     </div>
   );
 }
-export default function App() {
+export default function App({ user }: { user: User }) {
   const [compact, collapse] = useState(false);
   const [light, theme] = useState(() => localStorage.theme === "light");
   const [page, go] = useState("Overview");
@@ -170,9 +171,10 @@ export default function App() {
           ))}
         </nav>
         <div className="profile">
-          <i>SL</i>
-          <span>
-            Sohum Lad<em>Local workspace</em>
+          <i>{user.email.slice(0, 2).toUpperCase()}</i>
+          <span className="truncate" title={user.email}>
+            {user.email}
+            <em>Personal workspace</em>
           </span>
         </div>
       </aside>
@@ -280,13 +282,18 @@ export default function App() {
             </>
           )}
           {page === "Settings" ? (
-            <article className="probe">
-              <div>
-                Appearance
-                <em>{light ? "Light" : "Dark"} theme · saved on this device</em>
-              </div>
-              {themeButton}
-            </article>
+            <>
+              <article className="probe">
+                <div>
+                  Appearance
+                  <em>
+                    {light ? "Light" : "Dark"} theme · saved on this device
+                  </em>
+                </div>
+                {themeButton}
+              </article>
+              <Sessions user={user} />
+            </>
           ) : (
             <>
               <div className="heading">

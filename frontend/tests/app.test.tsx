@@ -6,11 +6,14 @@ import App from "../src/App";
 function mount(payload: unknown) {
   vi.stubGlobal(
     "fetch",
-    vi.fn().mockResolvedValue({ ok: true, json: async () => payload }),
+    vi.fn().mockImplementation(async (url: string) => ({
+      ok: true,
+      json: async () => (url.endsWith("sessions") ? [] : payload),
+    })),
   );
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <App />
+      <App user={{ id: "1", email: "owner@example.org" }} />
     </QueryClientProvider>,
   );
 }

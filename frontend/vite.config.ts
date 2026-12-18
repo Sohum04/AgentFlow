@@ -7,6 +7,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), tailwind()],
     server: {
+      cors: false,
       proxy: { "/api": target, "/docs": target, "/openapi.json": target },
     },
   };
