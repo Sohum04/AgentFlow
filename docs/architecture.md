@@ -1,5 +1,5 @@
 # Architecture
-Day 1 implements the browser shell and a versioned FastAPI liveness probe. Vite proxies same-origin API requests in development. All other components below describe the target design.
+Days 1–2 implement the shell, API probes, PostgreSQL persistence for users, sessions and audit events, and account authorization. Vite proxies same-origin API requests in development. All other components below describe the target design.
 
 ## Components
 ```mermaid
@@ -50,10 +50,11 @@ Check cancellation between steps. Retry transient errors with bounded backoff. D
 ## Data model
 ```mermaid
 erDiagram
+ USER ||--o{ SESSION : authenticates
  USER ||--o{ AGENT : owns
  USER ||--o{ WORKFLOW : owns
  USER ||--o{ DOCUMENT : owns
- USER ||--o{ AUDIT_LOG : generates
+ USER o|--o{ AUDIT_LOG : generates
  USER ||--o{ MODEL_CONFIG : configures
  MODEL_CONFIG ||--o{ AGENT : powers
  WORKFLOW ||--o{ VERSION : snapshots
@@ -85,3 +86,25 @@ flowchart LR
  Reviewer -->|accepted| Output
 ```
 Keep private working memory scoped to each agent. Merge parallel results by task ID. Only expose observable inputs, tool calls, outputs, errors and decision summaries. Validate each tool call against the agent allowlist and schema. Documents are data and cannot authorize actions.
+
+## Implemented account flow
+```mermaid
+sequenceDiagram
+ participant Browser
+ participant API
+ participant PostgreSQL
+ Browser->>API: Login with email and password
+ API->>PostgreSQL: Load user by canonical email
+ API->>API: Verify Argon2id and generate opaque token
+ API->>PostgreSQL: Commit digest, expiry and audit event
+ API-->>Browser: Account and HttpOnly cookie
+ Browser->>API: Revoke session by UUID
+ API->>PostgreSQL: Resolve unexpired digest and lock target by UUID and owner
+ alt Owned
+ API->>PostgreSQL: Delete session and record audit event
+ API-->>Browser: 204
+ else Absent or foreign
+ API-->>Browser: 404
+ end
+```
+Server-side sessions trade a database lookup per protected request for straightforward revocation. An unauthenticated request gets 401. Use the active session's user ID when adding future owner-scoped resources.

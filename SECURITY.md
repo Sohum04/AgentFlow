@@ -1,3 +1,15 @@
-# Security
-This milestone is for loopback development. There is no authentication, request throttling or production perimeter. Never expose Vite publicly. Configure the proxy only for a trusted API origin. The profile identifies the project developer and provides no identity proof. Local storage contains the theme preference. Do not put secrets in frontend variables.
-Report vulnerabilities privately to the maintainer. Avoid posting credentials or sensitive reproductions in public issues.
+# Security and deployment boundaries
+The current target is single-process, loopback development. Keep Vite and Uvicorn private. Only set API_TARGET to a trusted backend. Use a dedicated test database for automated tests. The browser harness creates and removes a temporary schema.
+
+## Identity
+- Registration lowercases email addresses. A conflict returns 409, which reveals registration status. Addresses are unverified. No recovery flow, MFA or external identity provider exists.
+- Argon2id hashes passwords of 12–128 characters. Login uses a dummy hash for unknown accounts. Validation responses omit raw input. Audit events record registration, sign-in, failed login and revocation without credentials.
+- A random 32-byte session token travels in an HttpOnly, SameSite=Strict cookie. PostgreSQL stores its SHA-256 digest. Sessions expire after 12 hours. Deletion revokes access on subsequent requests. The browser refreshes identity every minute while active. Expired rows and audit records have no automated retention job yet.
+- The session list shows up to 50 recent active sessions. Session IDs identify rows and cannot authenticate requests. Queries scope reads and revocation to the server-derived owner.
+- Auth writes require X-AgentFlow set to 1 and reject cross-site Fetch Metadata. Cross-origin access is disabled. The middleware rejects chunked requests and declared bodies over 4 KiB. Enforce actual body limits at the deployment edge.
+- Login and registration share an in-memory limit of 20 attempts per client address and 500 per process per minute. The development proxy can group users at one address. Restarting resets these limits.
+
+## Before deployment
+Require HTTPS and COOKIE_SECURE=true, which enables the __Host- cookie prefix. The local socket configuration defaults to HTTP cookies. Custom database URLs default to secure cookies. Use a dedicated least-privileged database role, migrations under separate credentials, a trusted proxy, shared rate limits and managed secrets. The development cluster uses the local OS account with administrative privileges and no TCP listener. CI uses a fresh PostgreSQL service with trust limited to the isolated runner and loopback port. Never copy its authentication configuration to a deployment.
+
+Review the [OWASP session](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) guidance. Report vulnerabilities privately to the maintainer without posting credentials.

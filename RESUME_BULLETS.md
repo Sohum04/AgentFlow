@@ -4,3 +4,6 @@
 - **Python Developer** — Implemented and tested a versioned FastAPI probe with Pydantic and strict mypy checks.
 - **Backend Developer** — Connected OpenAPI documentation and structured service diagnostics to a browser client with error handling.
 - **Machine Learning Engineer** — Created reproducible environment locks and browser integration coverage for a planned AI workflow platform.
+
+## Day 2 · Python and backend
+- Implemented PostgreSQL migrations, Argon2id authentication and owner-scoped session revocation in a personal AI-assisted FastAPI project. Verified isolation with multi-client tests and exercised account flows in Chrome.

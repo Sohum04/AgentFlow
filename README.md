@@ -3,18 +3,26 @@
 
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB) ![React](https://img.shields.io/badge/React-19-087EA4) ![License](https://img.shields.io/badge/License-MIT-7454DE)
 
-A personal, AI-assisted engineering project by Sohum Lad exploring how teams can build and inspect multi-agent workflows. The first milestone delivers a responsive workspace and live API diagnostics. Workflow editing, inference, persistence and evaluation are planned. No evaluation results exist yet.
+A personal, AI-assisted engineering project by Sohum Lad exploring how teams can build and inspect multi-agent workflows. The current app includes account registration, sign-in, a protected workspace, revocable sessions, PostgreSQL persistence and API diagnostics. Workflow editing, inference and evaluation are planned. No evaluation results exist yet.
 
-![Day 1 workspace connected to the local API](screenshots/overview.png)
+![Authenticated test workspace connected to the local API](screenshots/overview.png)
 
 ## Try it on macOS
-Use Python 3.13, Node 24 and npm 11. Run both terminals from the repository root. No API key or Docker installation is required.
+Use Python 3.13, Node 24 and npm 11. Run both terminals from the repository root. No API key or Docker installation is required. On Apple Silicon install the pinned development PostgreSQL 17.12 binary once, then start the private cluster. The npm distribution is a beta wrapper. To use your own PostgreSQL instead, skip these two commands and configure DATABASE_URL and COOKIE_SECURE in the root .env as described in .env.example.
+
+```sh
+npm install --prefix .runtime --save-exact @embedded-postgres/darwin-arm64@17.12.0-beta.19
+sh scripts/postgres.sh start
+```
+
+The database persists under .runtime/pgdata. Stop it from the repository root with `sh scripts/postgres.sh stop`. Start it again before running the API or tests. In the first terminal run
 
 ```sh
 cd backend
 python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
@@ -24,19 +32,23 @@ npm ci
 npm run dev -- --host 127.0.0.1 --strictPort
 ```
 
-Open [Overview](http://127.0.0.1:5173). Use ⌘K or Ctrl+K to navigate. Switch themes and reload to check persistence. Stop the API and click Refresh to see the failure state. The 30-second probe reports process liveness only. Swagger is at [API docs](http://127.0.0.1:8000/docs).
+Create an account with a 12–128 character password at [AgentFlow](http://127.0.0.1:5173). Open Settings to inspect sessions, revoke another login or sign out. Use ⌘K or Ctrl+K to navigate. Switch themes and reload to check persistence. Stop the API and click Refresh to see the failure state. The 30-second probe reports process liveness only. Swagger is at [API docs](http://127.0.0.1:8000/docs).
 
 ```sh
 curl -fsS http://127.0.0.1:8000/api/v1/health
 ```
 
-Optionally copy .env.example to .env at the root and set API_TARGET to a trusted local API origin before starting Vite. The development proxy handles /api, /docs and /openapi.json. A production host would need equivalent routing. Keep both servers local. Authentication and Docker Compose are pending.
+Optionally copy .env.example to .env at the root and set API_TARGET to a trusted local API origin before starting Vite. The development proxy handles /api, /docs and /openapi.json. A production host would need equivalent routing. Keep both servers local. Docker Compose is pending. Read [security assumptions](SECURITY.md) before changing network settings.
+
+## Account API
+Readiness at /api/v1/ready checks the database schema. Under /api/v1/auth, POST /register and /login accept email and password JSON and issue an HttpOnly cookie. Send that cookie for GET /me and GET /sessions. DELETE /sessions/{session_id} revokes an owned session. POST /logout signs out. Every write requires the header `X-AgentFlow: 1`. Use the browser UI for the complete flow. Swagger documents the routes, but its default requests omit the custom header.
 
 ## Architecture
 ```mermaid
 flowchart LR
  Browser[React + Tailwind + TanStack Query] --> Vite
  Vite -->|GET /api/v1/health| FastAPI
+ FastAPI -->|SQLAlchemy and psycopg| DB[(PostgreSQL)]
  FastAPI -->|Pydantic JSON| Browser
 ```
 [Component, execution, data and communication diagrams](docs/architecture.md) detail the planned modular monolith. For example, the proposed research workflow will delegate source retrieval, writing and review to separate agents.
@@ -45,6 +57,7 @@ flowchart LR
 From backend with the virtual environment active, run
 
 ```sh
+alembic check
 ruff check app tests
 ruff format --check app tests
 mypy --strict app tests
@@ -60,7 +73,7 @@ npm run build
 npm run e2e
 ```
 
-Playwright starts both local servers or reuses running instances. Set CAPTURE=1 for an updated screenshot. GitHub Actions checks both packages upon push and pull request. See [progress](PROGRESS.md) for actual run status.
+Playwright starts separate servers on ports 8011 and 5181 and migrates a temporary test schema. Run only against a development or test database. Set CAPTURE=1 for an updated screenshot. GitHub Actions checks both packages upon push and pull request. See [progress](PROGRESS.md) for actual run status.
 
 ## Project notes
 Read the [roadmap](DEVELOPMENT_PLAN.md), [contribution guide](CONTRIBUTING.md) and [security notes](SECURITY.md). Released under the [MIT license](LICENSE).

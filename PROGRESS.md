@@ -10,3 +10,10 @@ Empty directory nested in another repository. Initialized an independent main br
 
 ### Day 1 publication
 Published [Sohum04/AgentFlow](https://github.com/Sohum04/AgentFlow) on main. Both jobs passed in the [initial Actions run](https://github.com/Sohum04/AgentFlow/actions/runs/50017514244). Updated the checkout and runtime setup actions after GitHub reported Node 20 deprecation warnings. Day 2 requires explicit authorization.
+
+## Day 2 · 2026-12-18
+- Installed PostgreSQL 17.12 locally under ignored .runtime. The private cluster uses a peer-authenticated socket. Start with `sh scripts/postgres.sh start`. Applied and reversed the initial migration on an empty cluster, reapplied it and checked schema drift.
+- Added users, sessions, audit events, API readiness, registration, login, protected workspace, session inspection, revocation and logout. See SECURITY.md for local-only assumptions and remaining limitations.
+- Five backend tests passed in both cookie modes. Three frontend tests and one Chrome flow passed. Verified zero account and temporary-schema residue after fixing browser shutdown cleanup. Ruff, strict mypy, pip check, ESLint, Prettier, TypeScript and production build passed.
+- CI now provisions PostgreSQL and checks migrations. See [Actions](https://github.com/Sohum04/AgentFlow/actions/workflows/ci.yml) for the result associated with each push.
+- Next milestone is Day 3 agent management. Wait for explicit authorization.

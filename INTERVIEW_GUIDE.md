@@ -9,3 +9,10 @@ AgentFlow is a personal AI-assisted project for making multi-agent workflows ins
 - **What remains unproven?** All model, execution, authorization and scalability claims. See the architecture proposal for future design choices.
 
 Expand with measured results and the full interview set at release.
+
+## Day 2
+- **Why opaque sessions?** Each protected request checks an expiring digest in PostgreSQL, so revocation takes effect on the next request. This adds a database lookup.
+- **Why two hashes?** User-chosen passwords use salted Argon2id. Random session tokens have 256 bits of input entropy and use a fast SHA-256 lookup digest.
+- **Where does authorization happen?** The API derives the owner from the cookie, filters the session row by both ID and owner, and returns the same 404 for foreign and missing rows. The test uses three clients across two accounts.
+- **Why did the original test select the wrong session?** PostgreSQL now() is stable within a transaction. Two test sessions shared a timestamp. Selecting the current flag made the test deterministic.
+- **How are integration tests isolated?** API tests roll back a surrounding transaction. Chrome uses a temporary schema. Handling Uvicorn's re-raised termination signal let the server run cleanup during shutdown.
