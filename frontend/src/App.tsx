@@ -1,3 +1,4 @@
+import { Agents } from "./Agents";
 import { Sessions, type User } from "./Account";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -129,7 +130,7 @@ export default function App({ user }: { user: User }) {
   );
   const matches = routes.filter(
     ([name, , day]) =>
-      day === 1 && name.toLowerCase().includes(query.trim().toLowerCase()),
+      day <= 3 && name.toLowerCase().includes(query.trim().toLowerCase()),
   );
   return (
     <div
@@ -157,15 +158,15 @@ export default function App({ user }: { user: User }) {
                 </small>
               )}
               <button
-                title={day === 1 ? name : name + " · Planned for Day " + day}
+                title={day <= 3 ? name : name + " · Planned for Day " + day}
                 aria-label={name}
-                disabled={day !== 1}
+                disabled={day > 3}
                 aria-current={page === name ? "page" : undefined}
                 onClick={() => go(name)}
               >
                 <Icon />
                 <span>{name}</span>
-                {day !== 1 && <LockKeyhole className="ml-auto !size-3.5" />}
+                {day > 3 && <LockKeyhole className="ml-auto !size-3.5" />}
               </button>
             </div>
           ))}
@@ -281,7 +282,9 @@ export default function App({ user }: { user: User }) {
               )}
             </>
           )}
-          {page === "Settings" ? (
+          {page === "Agents" ? (
+            <Agents userId={user.id} />
+          ) : page === "Settings" ? (
             <>
               <article className="probe">
                 <div>
