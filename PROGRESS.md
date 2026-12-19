@@ -17,3 +17,9 @@ Published [Sohum04/AgentFlow](https://github.com/Sohum04/AgentFlow) on main. Bot
 - Five backend tests passed in both cookie modes. Three frontend tests and one Chrome flow passed. Verified zero account and temporary-schema residue after fixing browser shutdown cleanup. Ruff, strict mypy, pip check, ESLint, Prettier, TypeScript and production build passed.
 - CI now provisions PostgreSQL and checks migrations. See [Actions](https://github.com/Sohum04/AgentFlow/actions/workflows/ci.yml) for the result associated with each push.
 - Next milestone is Day 3 agent management. Wait for explicit authorization.
+
+## Day 3 · 2026-12-19
+- Migrated PostgreSQL to 022bbfa4f787. Added owner-scoped agent CRUD, duplication, search, pagination, mutation auditing and stale revision protection.
+- Added Agents navigation, a configuration editor, eight templates and an explicitly deterministic test screen. Ollama and OpenAI-compatible entries only store settings. Tool permissions, memory and model limits are inactive until execution support. The output contract is a bounded field mapping.
+- Nine backend tests, five frontend tests and two Chrome tests passed locally. The agent browser flow covers template creation, persistence after reload, editing, demo results, duplication, deletion and mobile width. Captured screenshots/agent-templates.png from a disposable test account.
+- Next milestone is Day 4 visual workflow editing. Wait for explicit authorization.

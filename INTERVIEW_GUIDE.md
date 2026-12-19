@@ -16,3 +16,8 @@ Expand with measured results and the full interview set at release.
 - **Where does authorization happen?** The API derives the owner from the cookie, filters the session row by both ID and owner, and returns the same 404 for foreign and missing rows. The test uses three clients across two accounts.
 - **Why did the original test select the wrong session?** PostgreSQL now() is stable within a transaction. Two test sessions shared a timestamp. Selecting the current flag made the test deterministic.
 - **How are integration tests isolated?** API tests roll back a surrounding transaction. Chrome uses a temporary schema. Handling Uvicorn's re-raised termination signal let the server run cleanup during shutdown.
+
+## Day 3
+- **How do two editors avoid losing changes?** Both read the same revision. On save, the API locks the owned row, compares revisions and increments on success. The second edit sees a conflict. A transaction lock alone would still allow stale replacement.
+- **Why JSONB?** The API reads a full configuration at once. Stable ownership and search fields remain relational. Pydantic validates the flexible settings, so future configuration changes need a compatibility plan.
+- **What does the demo prove?** It verifies deterministic field mapping, input validation, authorization and the browser-to-database path. It measures no AI quality. The provider protocol keeps the route independent of the demo implementation.

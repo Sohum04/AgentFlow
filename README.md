@@ -3,7 +3,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB) ![React](https://img.shields.io/badge/React-19-087EA4) ![License](https://img.shields.io/badge/License-MIT-7454DE)
 
-A personal, AI-assisted engineering project by Sohum Lad exploring how teams can build and inspect multi-agent workflows. The current app includes account registration, sign-in, a protected workspace, revocable sessions, PostgreSQL persistence and API diagnostics. Workflow editing, inference and evaluation are planned. No evaluation results exist yet.
+A personal, AI-assisted engineering project by Sohum Lad exploring how teams can build and inspect multi-agent workflows. The current app includes account registration, sign-in, a protected workspace, revocable sessions, reusable agents, PostgreSQL persistence and API diagnostics. Workflow editing, inference and evaluation are planned. No evaluation results exist yet.
 
 ![Authenticated test workspace connected to the local API](screenshots/overview.png)
 
@@ -39,6 +39,29 @@ curl -fsS http://127.0.0.1:8000/api/v1/health
 ```
 
 Optionally copy .env.example to .env at the root and set API_TARGET to a trusted local API origin before starting Vite. The development proxy handles /api, /docs and /openapi.json. A production host would need equivalent routing. Keep both servers local. Docker Compose is pending. Read [security assumptions](SECURITY.md) before changing network settings.
+
+## Try an agent
+Open **Agents → Agent templates**, select **Research Agent**, review its configuration and choose **Create agent**. Select **Test**, enter `Three sample words` and run the deterministic demo. The structured output includes `word_count: 3`, the saved role and the trimmed text. Edit the mapping to `{"length":"character_count"}` and repeat to get `{"length":18}`.
+
+![Eight agent templates in the authenticated workspace](screenshots/agent-templates.png)
+
+The demo checks input and output wiring locally. It returns `inference: false` and performs no reasoning, model calls, memory writes or tool execution. Ollama and OpenAI-compatible settings are configuration only. Never paste credentials into prompts or model fields.
+
+## Agent API
+All paths below are relative to /api/v1. Use a session cookie and include `X-AgentFlow: 1` on writes.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | /providers | Templates, tools, output sources and available providers |
+| GET | /agents?q=research&offset=0&limit=12 | Search owned agents by name, up to 50 per page |
+| POST | /agents | Create from a definition, such as a catalog template |
+| GET | /agents/{id} | Read definition and revision |
+| PUT | /agents/{id}?revision=1 | Replace definition if the revision still matches |
+| POST | /agents/{id}/duplicate | Create an independent copy |
+| POST | /agents/{id}/test | Test a demo definition with a JSON body such as `{"text":"Three sample words"}` |
+| DELETE | /agents/{id}?revision=1 | Delete the matching revision |
+
+Output mappings support 1–12 named fields sourced from input, role, provider, word_count, line_count or character_count. This restricted mapping does not accept arbitrary JSON Schema or executable expressions. A stale revision returns 409. Reload the current definition before editing again.
 
 ## Account API
 Readiness at /api/v1/ready checks the database schema. Under /api/v1/auth, POST /register and /login accept email and password JSON and issue an HttpOnly cookie. Send that cookie for GET /me and GET /sessions. DELETE /sessions/{session_id} revokes an owned session. POST /logout signs out. Every write requires the header `X-AgentFlow: 1`. Use the browser UI for the complete flow. Swagger documents the routes, but its default requests omit the custom header.

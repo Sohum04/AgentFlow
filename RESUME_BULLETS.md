@@ -7,3 +7,6 @@
 
 ## Day 2 · Python and backend
 - Implemented PostgreSQL migrations, Argon2id authentication and owner-scoped session revocation in a personal AI-assisted FastAPI project. Verified isolation with multi-client tests and exercised account flows in Chrome.
+
+## Day 3 · AI and backend roles
+- Built an AI-assisted personal project with eight configurable agent templates, user-scoped FastAPI endpoints, revision checks and a deterministic provider for structured contract testing.

@@ -108,3 +108,10 @@ sequenceDiagram
  end
 ```
 Server-side sessions trade a database lookup per protected request for straightforward revocation. An unauthenticated request gets 401. Use the active session's user ID when adding future owner-scoped resources.
+
+## Day 3 · implemented agents
+Agents belong to users through a cascading foreign key. Name, owner, revision and timestamps are relational columns. The configuration is a PostgreSQL JSONB document checked by the same strict Pydantic definition on writes and reads. This keeps the editable settings together while allowing independent indexing of identity fields. Configuration shape changes will require migration or backward-compatible defaults.
+
+Updates and deletes lock the owned row before comparing the caller's revision. Conflicting edits return 409. Duplication creates a separate snapshot. Audit entries for mutations share the database transaction. Future workflow versions will need their own frozen snapshots.
+
+The provider protocol accepts a definition and a typed text input. Only the deterministic implementation is registered. The registry rejects unavailable providers before dispatch. No network client or tool runner is involved. The eventual inference layer will require a broader output contract than the current demo result type.
