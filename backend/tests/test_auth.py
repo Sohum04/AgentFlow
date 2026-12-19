@@ -1,14 +1,12 @@
-from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from secrets import token_urlsafe
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import attempts, cookie
-from app.database import Audit, Login, User, database, engine
+from app.auth import cookie
+from app.database import Audit, Login, User
 from app.main import app
 
 path = "/api/v1/auth"
@@ -17,22 +15,6 @@ credentials = {
     "email": f"Tester{token_urlsafe(8)}@example.org",
     "password": token_urlsafe(24),
 }
-
-
-@pytest.fixture
-def db() -> Iterator[Session]:
-    attempts.clear()
-    with engine.connect() as conn:
-        txn = conn.begin()
-        with Session(
-            conn, join_transaction_mode="create_savepoint", expire_on_commit=False
-        ) as session:
-            app.dependency_overrides[database] = lambda: session
-            try:
-                yield session
-            finally:
-                app.dependency_overrides.clear()
-                txn.rollback()
 
 
 def client() -> TestClient:

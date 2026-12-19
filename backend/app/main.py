@@ -10,11 +10,13 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.middleware.base import RequestResponseEndpoint
 
+from .agents import router as agents_router
 from .auth import DB, router
-from .database import Audit, Login, User
+from .database import Agent, Audit, Login, User
 
 app = FastAPI(title="AgentFlow", version="0.1.0")
 app.include_router(router)
+app.include_router(agents_router)
 logger = logging.getLogger("uvicorn.error")
 
 
@@ -34,7 +36,9 @@ def health() -> Health:
 
 @app.middleware("http")
 async def protect(request: Request, call_next: RequestResponseEndpoint) -> Response:
-    if not request.url.path.startswith("/api/v1/auth"):
+    if not request.url.path.startswith(
+        ("/api/v1/auth", "/api/v1/agents", "/api/v1/providers")
+    ):
         return await call_next(request)
     if request.method not in {"GET", "HEAD"}:
         if (
@@ -45,8 +49,9 @@ async def protect(request: Request, call_next: RequestResponseEndpoint) -> Respo
         length = request.headers.get("content-length", "0")
         if (
             not length.isdigit()
-            or len(length) > 4
-            or int(length) > 4096
+            or len(length) > 5
+            or int(length)
+            > (4096 if request.url.path.startswith("/api/v1/auth") else 32768)
             or "transfer-encoding" in request.headers
         ):
             return JSONResponse({"detail": "Request too large"}, 413)
@@ -76,8 +81,9 @@ async def unavailable(request: Request, exc: SQLAlchemyError) -> JSONResponse:
 @app.get("/api/v1/ready", tags=["system"])
 def ready(db: DB) -> dict[str, str]:
     db.execute(
-        select(User.id, Login.id, Audit.id)
+        select(User.id, Login.id, Audit.id, Agent.id)
         .select_from(User)
+        .outerjoin(Agent, Agent.user_id == User.id)
         .outerjoin(Login, Login.user_id == User.id)
         .outerjoin(Audit, Audit.user_id == User.id)
         .limit(0)

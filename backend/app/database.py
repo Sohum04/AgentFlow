@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 
 from dotenv import load_dotenv
 from sqlalchemy import DateTime, ForeignKey, String, create_engine, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -56,3 +57,16 @@ class Audit(Record):
         ForeignKey("users.id", ondelete="SET NULL"), index=True
     )
     action: Mapped[str] = mapped_column(String(40))
+
+
+class Agent(Record):
+    __tablename__ = "agents"
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(100))
+    config: Mapped[dict[str, object]] = mapped_column(JSONB)
+    revision: Mapped[int] = mapped_column(default=1)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
