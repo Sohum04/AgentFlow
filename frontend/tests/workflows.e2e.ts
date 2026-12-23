@@ -52,6 +52,13 @@ test("build, validate, version and reopen a workflow", async ({ page }) => {
       path: "../screenshots/workflows.png",
       fullPage: true,
     });
+  await page.getByText("Run saved version").click();
+  await page.getByLabel("Run input").fill("Quarterly notes");
+  await click("Run workflow");
+  await expect(page.locator(".runner pre")).toContainText("Quarterly notes");
+  await expect(page.locator(".runner li")).toHaveCount(3);
+  if (process.env.CAPTURE_RUN)
+    await page.screenshot({ path: "../screenshots/run.png", fullPage: true });
   await page.reload();
   await click("Workflows");
   await click("Open");

@@ -247,7 +247,9 @@ export function Agents({ userId }: { userId: string }) {
                         <Bot />
                       </i>
                       <small>
-                        {d.provider === "demo" ? "Demo · no AI" : "Config only"}
+                        {d.provider === "demo"
+                          ? "Demo · no AI"
+                          : "Workflow only"}
                       </small>
                     </div>
                     <h4>{d.name}</h4>

@@ -145,7 +145,7 @@ export function AgentEditor({
                   {p}
                   {catalog.available.includes(p)
                     ? " · deterministic"
-                    : " · configuration only"}
+                    : " · workflow runs only"}
                 </option>
               ))}
             </select>
@@ -191,8 +191,9 @@ export function AgentEditor({
           </label>
         </div>
         <p>
-          Model limits, prompt and memory are saved for future inference. Demo
-          tests only map input and role to output fields.
+          Live workflow runs require server configuration. Memory and repeat
+          iterations remain unavailable. Demo tests only map input and role to
+          output fields.
         </p>
       </article>
       <article>

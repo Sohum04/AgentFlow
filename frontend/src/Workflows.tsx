@@ -1,3 +1,4 @@
+import { Runner } from "./Runner";
 import { useState, useRef, useEffect } from "react";
 import { useStore } from "zustand";
 import { useQuery } from "@tanstack/react-query";
@@ -117,7 +118,9 @@ export function Workflows({ user }: { user: string }) {
   return (
     <div className="wf">
       <div className="bar">
-        <p>Build and validate drafts. Execution is unavailable.</p>
+        <p>
+          Build and validate drafts. Run supported paths from saved versions.
+        </p>
         <Button
           onClick={() =>
             open({ id: "", revision: 0, latest: 0, graph: initial() })
@@ -352,7 +355,11 @@ function Editor({
       </div>
       <div className="bar">
         <span>
-          {dirty ? "Unsaved" : "Draft r" + saved.revision} · Editing only
+          {" "}
+          {dirty ? "Unsaved" : "Draft r" + saved.revision} ·{" "}
+          {saved.latest
+            ? "Latest version " + saved.latest
+            : "Version required to run"}
         </span>
         <label className="cursor-pointer">
           Import JSON
@@ -409,6 +416,13 @@ function Editor({
           </select>
         )}
       </div>
+      {saved.latest > 0 && (
+        <Runner
+          key={saved.id + ":" + saved.latest}
+          id={saved.id}
+          latest={saved.latest}
+        />
+      )}
       {busy && <p>Working…</p>}
       {message && <p role="status">{message}</p>}
       {issues.length > 0 && (
