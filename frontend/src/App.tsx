@@ -1,3 +1,7 @@
+import { lazy, Suspense } from "react";
+const Workflows = lazy(() =>
+  import("./Workflows").then((m) => ({ default: m.Workflows })),
+);
 import { Agents } from "./Agents";
 import { Sessions, type User } from "./Account";
 import { useEffect, useState } from "react";
@@ -89,7 +93,16 @@ function Illustration() {
 export default function App({ user }: { user: User }) {
   const [compact, collapse] = useState(false);
   const [light, theme] = useState(() => localStorage.theme === "light");
-  const [page, go] = useState("Overview");
+  const [page, setPage] = useState("Overview");
+  function go(next: string) {
+    if (
+      next !== page &&
+      window.dispatchEvent(
+        new Event("agentflow:navigate", { cancelable: true }),
+      )
+    )
+      setPage(next);
+  }
   const [modal, show] = useState("");
   const [query, search] = useState("");
   const health = useQuery({
@@ -130,7 +143,7 @@ export default function App({ user }: { user: User }) {
   );
   const matches = routes.filter(
     ([name, , day]) =>
-      day <= 3 && name.toLowerCase().includes(query.trim().toLowerCase()),
+      day <= 4 && name.toLowerCase().includes(query.trim().toLowerCase()),
   );
   return (
     <div
@@ -158,15 +171,15 @@ export default function App({ user }: { user: User }) {
                 </small>
               )}
               <button
-                title={day <= 3 ? name : name + " · Planned for Day " + day}
+                title={day <= 4 ? name : name + " · Planned for Day " + day}
                 aria-label={name}
-                disabled={day > 3}
+                disabled={day > 4}
                 aria-current={page === name ? "page" : undefined}
                 onClick={() => go(name)}
               >
                 <Icon />
                 <span>{name}</span>
-                {day > 3 && <LockKeyhole className="ml-auto !size-3.5" />}
+                {day > 4 && <LockKeyhole className="ml-auto !size-3.5" />}
               </button>
             </div>
           ))}
@@ -282,7 +295,11 @@ export default function App({ user }: { user: User }) {
               )}
             </>
           )}
-          {page === "Agents" ? (
+          {page === "Workflows" ? (
+            <Suspense fallback={<p>Loading editor…</p>}>
+              <Workflows user={user.id} />
+            </Suspense>
+          ) : page === "Agents" ? (
             <Agents userId={user.id} />
           ) : page === "Settings" ? (
             <>

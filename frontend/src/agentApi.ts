@@ -35,7 +35,7 @@ export type Result = {
 export async function api<T>(
   path: string,
   method = "GET",
-  body?: Definition | { text: string },
+  body?: object,
 ): Promise<T> {
   const response = await fetch("/api/v1/" + path, {
     method,
@@ -46,6 +46,6 @@ export async function api<T>(
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => null);
   if (!response.ok || !data)
-    throw new Error(data?.detail || "Agent service unavailable");
+    throw new Error(data?.detail || "Service unavailable");
   return data;
 }

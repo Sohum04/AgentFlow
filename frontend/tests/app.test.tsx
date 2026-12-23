@@ -27,7 +27,7 @@ it("renders verified health and gates planned modules", async () => {
   expect(await screen.findByText("Healthy")).toBeTruthy();
   expect(screen.getByText("1.2.3")).toBeTruthy();
   expect(
-    screen.getByRole("button", { name: "Workflows" }).hasAttribute("disabled"),
+    screen.getByRole("button", { name: "Templates" }).hasAttribute("disabled"),
   ).toBe(true);
 });
 it("rejects malformed responses", async () => {

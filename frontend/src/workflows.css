@@ -1,0 +1,166 @@
+main:has(.wf) {
+  max-width: none;
+  padding: 22px 3%;
+}
+.wf {
+  min-width: 0;
+}
+.wf .bar,
+.palette {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.wf article.bar {
+  justify-content: space-between;
+  padding: 18px;
+}
+.wf .bar input {
+  min-width: 140px;
+  flex: 1;
+  margin: 0;
+}
+.wf .bar span {
+  margin-right: auto;
+  color: var(--muted);
+}
+.wf select,
+.wf textarea,
+.wf input:not(.sr-only) {
+  background: var(--panel);
+  color: inherit;
+  border: 1px solid var(--line);
+  padding: 9px;
+  border-radius: 8px;
+}
+.wf .bar label,
+.wf .bar > button:not([class]) {
+  color: var(--accent);
+  padding: 7px;
+}
+.wf label:focus-within {
+  outline: 1px solid var(--accent);
+}
+.palette {
+  margin-top: 14px;
+}
+.palette button,
+.wire {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  padding: 8px;
+  font-size: 12px;
+  background: var(--panel);
+  border-radius: 8px;
+}
+.palette svg {
+  color: var(--accent);
+  width: 16px;
+}
+.palette button:hover,
+.wire:hover {
+  background: var(--hover);
+}
+.studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 245px;
+  gap: 12px;
+}
+.canvas {
+  height: clamp(440px, 62vh, 850px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.canvas svg {
+  width: 100%;
+  height: 100%;
+}
+.canvas .react-flow {
+  --xy-background-pattern-dots-color-default: var(--muted);
+  --xy-edge-stroke-default: #9579ec;
+  --xy-edge-stroke-width-default: 2;
+  --xy-controls-button-background-color: var(--panel);
+  --xy-controls-button-color: var(--muted);
+  --xy-minimap-background-color: var(--panel);
+  --xy-minimap-mask-background-color: #8562dc33;
+  --xy-minimap-node-background-color: #9873ff;
+}
+.canvas .react-flow__handle {
+  width: 11px;
+  height: 11px;
+  background: #9977ef;
+}
+.canvas .react-flow__attribution a {
+  padding: 0;
+  border: none;
+}
+.block-node {
+  width: 180px;
+  height: 68px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px;
+  box-shadow: 0 6px 16px #0002;
+}
+.block-node i {
+  flex-shrink: 0;
+}
+.block-node i svg {
+  width: 20px;
+  height: 20px;
+}
+.block-node small {
+  font-size: 9px;
+  margin-bottom: 4px;
+}
+.block-node.chosen {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--tint);
+}
+.inspector {
+  padding: 16px;
+  min-width: 0;
+}
+.inspector h4 {
+  margin: 10px 0;
+}
+.inspector :is(select, textarea, input),
+.wire {
+  width: 100%;
+  display: block;
+  margin: 6px 0 12px;
+  overflow-wrap: anywhere;
+}
+.wf [role="alert"] {
+  max-height: 110px;
+  overflow: auto;
+}
+@media (max-width: 1000px) {
+  .studio {
+    grid-template-columns: 100%;
+  }
+}
+.wf input.sr-only {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+}
+.canvas .react-flow__edges svg {
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+}
+.canvas .react-flow__edge-path {
+  stroke: #9977ef;
+  stroke-width: 2;
+}
