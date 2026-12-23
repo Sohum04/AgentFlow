@@ -5,7 +5,15 @@ from pathlib import Path
 from uuid import UUID, uuid4
 
 from dotenv import load_dotenv
-from sqlalchemy import DateTime, ForeignKey, String, create_engine, func
+from sqlalchemy import (
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    String,
+    UniqueConstraint,
+    create_engine,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
@@ -70,3 +78,59 @@ class Agent(Record):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class Workflow(Record):
+    __tablename__ = "workflows"
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(100))
+    draft: Mapped[dict[str, object]] = mapped_column(JSONB)
+    revision: Mapped[int] = mapped_column(default=1)
+    latest: Mapped[int] = mapped_column(default=0)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class Version(Record):
+    __tablename__ = "workflow_versions"
+    __table_args__ = (
+        UniqueConstraint("workflow_id", "number"),
+        UniqueConstraint("workflow_id", "revision"),
+    )
+    workflow_id: Mapped[UUID] = mapped_column(
+        ForeignKey("workflows.id", ondelete="CASCADE")
+    )
+    number: Mapped[int]
+    revision: Mapped[int]
+    name: Mapped[str] = mapped_column(String(100))
+    agents: Mapped[dict[str, object]] = mapped_column(JSONB)
+
+
+class WorkflowNode(Base):
+    __tablename__ = "workflow_nodes"
+    version_id: Mapped[UUID] = mapped_column(
+        ForeignKey("workflow_versions.id", ondelete="CASCADE"), primary_key=True
+    )
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    ordinal: Mapped[int]
+    data: Mapped[dict[str, object]] = mapped_column(JSONB)
+
+
+class WorkflowEdge(Base):
+    __tablename__ = "workflow_edges"
+    __table_args__ = tuple(
+        ForeignKeyConstraint(
+            ["version_id", side],
+            ["workflow_nodes.version_id", "workflow_nodes.key"],
+            ondelete="CASCADE",
+        )
+        for side in ("source", "target")
+    )
+    version_id: Mapped[UUID] = mapped_column(primary_key=True)
+    source: Mapped[str] = mapped_column(String(64), primary_key=True)
+    target: Mapped[str] = mapped_column(String(64), primary_key=True)
+    ordinal: Mapped[int]
+    route: Mapped[str] = mapped_column(String(5))
