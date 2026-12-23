@@ -28,3 +28,8 @@ Published [Sohum04/AgentFlow](https://github.com/Sohum04/AgentFlow) on main. Bot
 - Applied 0d543d37c461. Added 11 node types, configuration, connection editing, minimap, bounded history, JSON transfer, owner-scoped drafts, validation and version snapshots. See README for preview instructions.
 - Verified 12 backend, 6 frontend and 3 Chrome tests. Schema drift check, strict mypy, Ruff, ESLint, Prettier, TypeScript, production build and npm audit passed. Updated jsdom for the parse5 advisory. Captured screenshots/workflows.png.
 - Editing only. Version loading restores graph references, so deleted agents must be replaced before creating another version. Next milestone is Day 5 LangGraph orchestration, pending authorization.
+
+## Day 5 · 2026-12-23
+- Applied c8308f6da2b6. Compiled sequential and conditional LangGraph versions, added frozen agent dispatch, bounded in-process background execution, result persistence and browser polling.
+- Passed 16 backend tests including an opt-in Ollama qwen2.5-coder:1.5b check, 6 frontend tests and 3 Chrome flows. OpenAI-compatible HTTP was mocked. Ruff, mypy, pip check, schema drift, ESLint, Prettier and production build passed. See README for preview and provider settings.
+- No parallel, tool, transform or approval execution. In-process work does not survive restart. Live output uses a fixed text envelope. Next is Day 6 collaboration, pending explicit authorization.

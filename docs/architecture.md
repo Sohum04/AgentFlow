@@ -120,3 +120,19 @@ The provider protocol accepts a definition and a typed text input. Only the dete
 React Flow renders typed steps. A per-editor Zustand store retains up to 50 previous graphs. The editor loads on demand. Incomplete drafts remain JSONB so disconnected or unfinished graphs can be saved. On version creation the API locks the owned workflow, checks the revision, revalidates references and snapshots agent configurations alongside normalized nodes and edges in one transaction. Composite foreign keys keep edge endpoints in the same version.
 
 Validation walks forward from Start and uses topological sorting to reject cycles. With one End, no cycles and required exits on every other node, every reachable path terminates at End. Validation checks graph structure only. Execution semantics and runtime tool authorization are future work.
+
+## Day 5 · implemented sequential execution
+```mermaid
+sequenceDiagram
+ Browser->>FastAPI: Submit input and version
+ FastAPI->>PostgreSQL: Check owner and load frozen graph
+ FastAPI->>LangGraph: Compile supported nodes and conditional edges
+ FastAPI->>PostgreSQL: Store running execution
+ FastAPI-->>Browser: 202 and execution ID
+ FastAPI->>LangGraph: Invoke in background task
+ LangGraph->>Provider: Dispatch agent using frozen config
+ Provider-->>LangGraph: Validated output
+ FastAPI->>PostgreSQL: Store terminal result or sanitized error
+ Browser->>FastAPI: Poll by execution ID
+```
+The in-process task has its own database session for completion. A process-local semaphore permits four outstanding runs. A 120 second deadline and 105-step recursion limit bound execution. Text passed between nodes is capped at 4000 characters. The API rejects unsupported nodes on any path before starting. No durable queue or intermediate recovery exists yet. A server crash can leave a running row unfinished. Celery and streaming remain future milestones.

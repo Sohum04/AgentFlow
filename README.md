@@ -3,7 +3,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB) ![React](https://img.shields.io/badge/React-19-087EA4) ![License](https://img.shields.io/badge/License-MIT-7454DE)
 
-A personal, AI-assisted engineering project by Sohum Lad exploring how teams can build and inspect multi-agent workflows. The current app includes account registration, sign-in, a protected workspace, revocable sessions, reusable agents, PostgreSQL persistence and API diagnostics. The visual editor saves drafts and versioned graphs. Execution, inference and evaluation are planned. No evaluation results exist yet.
+A personal, AI-assisted engineering project by Sohum Lad exploring how teams can build and inspect multi-agent workflows. The current app includes account registration, sign-in, a protected workspace, revocable sessions, reusable agents, PostgreSQL persistence and API diagnostics. The visual editor saves drafts and versioned graphs. LangGraph runs sequential and conditional paths using frozen agent settings. No evaluation results exist yet.
 
 ![Authenticated test workspace connected to the local API](screenshots/overview.png)
 
@@ -47,14 +47,34 @@ Open **Workflows → New workflow**. Add a Prompt, enter its prompt text and con
 
 Drag or click toolbar nodes. Select a node to rename, configure, duplicate or remove it. Click a connection in the inspector to remove it. Conditions require distinct true and false destinations. Parallel steps need at least two outgoing paths. The editor supports 50 undo steps. JSON files contain graph definitions and agent IDs, excluding agent snapshots. Imported graphs need validation before versioning.
 
-Under /api/v1/workflows, GET lists drafts (offset, 21 rows including lookahead), POST creates, POST /validate checks a graph, GET /{id} reads, PUT /{id}?revision=N replaces, POST /{id}/versions?revision=N snapshots and GET /{id}/versions/{number} retrieves the graph. Use the same session and write header as the agent API. Graphs are limited to 100 nodes, 200 edges and 1 MiB per write. Cycles are unsupported. No workflow execution is available yet.
+Under /api/v1/workflows, GET lists drafts (offset, 21 rows including lookahead), POST creates, POST /validate checks a graph, GET /{id} reads, PUT /{id}?revision=N replaces, POST /{id}/versions?revision=N snapshots and GET /{id}/versions/{number} retrieves the graph. Use the same session and write header as the agent API. Graphs are limited to 100 nodes, 200 edges and 1 MiB per write. Cycles are unsupported. See the supported execution subset below.
+
+## Run a version
+Open **Run saved version**, choose the version, enter some text and click **Run workflow**. The editor polls for the result and displays the visited nodes, branch decisions, model identifiers and final output. Save a new version to include draft changes.
+
+![Actual browser test of a prompt-only version](screenshots/run.png)
+
+- Start and Input use the supplied text. A Prompt substitutes `{{input}}` or appends the input on a new line. Prompt steps format text without a model call.
+- Agent uses the version snapshot. Demo produces the configured deterministic mapping and passes serialized JSON onward. Live providers return validated JSON with a single text field and pass that text onward. The field mapping editor applies to demo only.
+- Condition performs a case-insensitive substring match against current text. Output and End preserve the latest result. Parallel, Tool, Transform and Approval nodes block execution before dispatch.
+- Try Start → Condition → Prompt → End with a second Condition → End edge. Set the condition to `urgent`, route true to Prompt and false directly to End. Set the prompt to `Review: {{input}}`. Compare `urgent request` with `routine request`.
+- Authenticated POST `/api/v1/workflows/{id}/versions/{number}/run` with the write header and `{"text":"hello"}` returns 202 and an execution ID. GET `/api/v1/executions/{id}` returns owner-scoped status, finish time, result and sanitized error. Keep the ID to retrieve it after navigation.
+
+### Optional local inference
+Start Ollama with `ollama serve` and choose an installed model from `ollama list`. Set OLLAMA_MODELS in the root .env to its exact tag, then restart the API. Create an Ollama agent with that tag, add it between Start and End, create a version and run it. Use only locally installed models for offline operation. The optional test from backend with the virtual environment activated is
+
+```sh
+OLLAMA_MODELS=qwen2.5-coder:1.5b TEST_OLLAMA=qwen2.5-coder:1.5b python -m pytest tests/test_inference.py
+```
+
+For an OpenAI-compatible server, set OPENAI_BASE_URL including the API prefix (usually /v1), OPENAI_MODELS and optionally OPENAI_API_KEY on the server. Model allowlists use exact comma-separated names without spaces. Chat completions must support JSON mode. External calls may incur charges. Tests mock this adapter. The local Ollama adapter was exercised with qwen2.5-coder:1.5b. These are integration checks, not model quality scores.
 
 ## Try an agent
 Open **Agents → Agent templates**, select **Research Agent**, review its configuration and choose **Create agent**. Select **Test**, enter `Three sample words` and run the deterministic demo. The structured output includes `word_count: 3`, the saved role and the trimmed text. Edit the mapping to `{"length":"character_count"}` and repeat to get `{"length":18}`.
 
 ![Eight agent templates in the authenticated workspace](screenshots/agent-templates.png)
 
-The demo checks input and output wiring locally. It returns `inference: false` and performs no reasoning, model calls, memory writes or tool execution. Ollama and OpenAI-compatible settings are configuration only. Never paste credentials into prompts or model fields.
+The demo checks input and output wiring locally. It returns `inference: false` and performs no reasoning, model calls, memory writes or tool execution. Live inference is available through versioned workflows. The standalone agent test is demo-only. Never paste credentials into prompts or model fields.
 
 ## Agent API
 All paths below are relative to /api/v1. Use a session cookie and include `X-AgentFlow: 1` on writes.

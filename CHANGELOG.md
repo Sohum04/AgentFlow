@@ -7,3 +7,4 @@
 - Added rollback-based API tests and isolated browser authentication coverage.
 - Added owner-scoped agent CRUD, duplication, revision checks, eight role templates, the configuration editor and deterministic provider tests.
 - Added React Flow editing, graph validation, PostgreSQL drafts, agent snapshots and immutable workflow versions.
+- Added versioned LangGraph execution, conditional routing, bounded background runs, local and compatible model adapters, and browser result polling.

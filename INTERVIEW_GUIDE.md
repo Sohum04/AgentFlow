@@ -26,3 +26,8 @@ Expand with measured results and the full interview set at release.
 - **Why store drafts and versions differently?** A draft can have dangling references. Version rows enforce valid endpoints and freeze the selected agents in a transaction.
 - **Why check reachability and cycles separately?** A disconnected subgraph can be acyclic. A reachable subgraph can contain a cycle. Both checks take linear time in graph size.
 - **What did visual testing reveal?** SVG sizing hid edges even though Chrome counted both paths. Correcting the edge layer and inspecting the actual screenshot exposed the difference between DOM presence and visibility.
+
+## Day 5
+- **Why compile a version?** Versions bind graph structure to the agent settings present at publication. The same version can still produce different live answers because models and sampling vary.
+- **How does a branch work?** A condition records a true or false route in typed state. LangGraph uses that key to select an outgoing edge. Tests verify both paths after deleting the original agent.
+- **What does 202 guarantee?** A database row exists and the API accepted work. Process failure can still interrupt the task. Durable delivery, reconciliation and idempotent recovery are separate concerns.
