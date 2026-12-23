@@ -3,7 +3,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB) ![React](https://img.shields.io/badge/React-19-087EA4) ![License](https://img.shields.io/badge/License-MIT-7454DE)
 
-A personal, AI-assisted engineering project by Sohum Lad exploring how teams can build and inspect multi-agent workflows. The current app includes account registration, sign-in, a protected workspace, revocable sessions, reusable agents, PostgreSQL persistence and API diagnostics. Workflow editing, inference and evaluation are planned. No evaluation results exist yet.
+A personal, AI-assisted engineering project by Sohum Lad exploring how teams can build and inspect multi-agent workflows. The current app includes account registration, sign-in, a protected workspace, revocable sessions, reusable agents, PostgreSQL persistence and API diagnostics. The visual editor saves drafts and versioned graphs. Execution, inference and evaluation are planned. No evaluation results exist yet.
 
 ![Authenticated test workspace connected to the local API](screenshots/overview.png)
 
@@ -39,6 +39,15 @@ curl -fsS http://127.0.0.1:8000/api/v1/health
 ```
 
 Optionally copy .env.example to .env at the root and set API_TARGET to a trusted local API origin before starting Vite. The development proxy handles /api, /docs and /openapi.json. A production host would need equivalent routing. Keep both servers local. Docker Compose is pending. Read [security assumptions](SECURITY.md) before changing network settings.
+
+## Build a workflow
+Open **Workflows → New workflow**. Add a Prompt, enter its prompt text and connect Start → Prompt → End using the handles or the **Connect to** menu. Click **Validate**, then **Create version**. Use **Save draft** to keep unfinished work. Stored versions are read-only. Loading one copies its graph into the editor. Saving again uses current agent references.
+
+![Workflow editor in Chrome](screenshots/workflows.png)
+
+Drag or click toolbar nodes. Select a node to rename, configure, duplicate or remove it. Click a connection in the inspector to remove it. Conditions require distinct true and false destinations. Parallel steps need at least two outgoing paths. The editor supports 50 undo steps. JSON files contain graph definitions and agent IDs, excluding agent snapshots. Imported graphs need validation before versioning.
+
+Under /api/v1/workflows, GET lists drafts (offset, 21 rows including lookahead), POST creates, POST /validate checks a graph, GET /{id} reads, PUT /{id}?revision=N replaces, POST /{id}/versions?revision=N snapshots and GET /{id}/versions/{number} retrieves the graph. Use the same session and write header as the agent API. Graphs are limited to 100 nodes, 200 edges and 1 MiB per write. Cycles are unsupported. No workflow execution is available yet.
 
 ## Try an agent
 Open **Agents → Agent templates**, select **Research Agent**, review its configuration and choose **Create agent**. Select **Test**, enter `Three sample words` and run the deterministic demo. The structured output includes `word_count: 3`, the saved role and the trimmed text. Edit the mapping to `{"length":"character_count"}` and repeat to get `{"length":18}`.

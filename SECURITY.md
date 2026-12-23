@@ -16,3 +16,5 @@ Review the [OWASP session](https://cheatsheetseries.owasp.org/cheatsheets/Sessio
 
 ## Agent definitions
 Agent API writes require the same custom header as account writes with a 32 KiB declared body limit. The server derives ownership from the session. Foreign and missing agent IDs return 404. Prompts and configuration are stored as readable application data. Keep keys and sensitive documents out of these fields. The demo reads only the configured role, output mapping and supplied text. Permissions are stored as validated tool names. No agents can dispatch tools or contact model endpoints in this milestone.
+
+Workflow writes require the same session and write header. Imported definitions are untrusted JSON. Drafts can reference missing agents. Version creation resolves only the current user's agents. Version snapshots persist prompts even after agent deletion. Exported graphs include node text, so review them before sharing.

@@ -115,3 +115,8 @@ Agents belong to users through a cascading foreign key. Name, owner, revision an
 Updates and deletes lock the owned row before comparing the caller's revision. Conflicting edits return 409. Duplication creates a separate snapshot. Audit entries for mutations share the database transaction. Future workflow versions will need their own frozen snapshots.
 
 The provider protocol accepts a definition and a typed text input. Only the deterministic implementation is registered. The registry rejects unavailable providers before dispatch. No network client or tool runner is involved. The eventual inference layer will require a broader output contract than the current demo result type.
+
+## Day 4 · workflow persistence
+React Flow renders typed steps. A per-editor Zustand store retains up to 50 previous graphs. The editor loads on demand. Incomplete drafts remain JSONB so disconnected or unfinished graphs can be saved. On version creation the API locks the owned workflow, checks the revision, revalidates references and snapshots agent configurations alongside normalized nodes and edges in one transaction. Composite foreign keys keep edge endpoints in the same version.
+
+Validation walks forward from Start and uses topological sorting to reject cycles. With one End, no cycles and required exits on every other node, every reachable path terminates at End. Validation checks graph structure only. Execution semantics and runtime tool authorization are future work.

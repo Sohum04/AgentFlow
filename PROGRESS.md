@@ -23,3 +23,8 @@ Published [Sohum04/AgentFlow](https://github.com/Sohum04/AgentFlow) on main. Bot
 - Added Agents navigation, a configuration editor, eight templates and an explicitly deterministic test screen. Ollama and OpenAI-compatible entries only store settings. Tool permissions, memory and model limits are inactive until execution support. The output contract is a bounded field mapping.
 - Nine backend tests, five frontend tests and two Chrome tests passed locally. The agent browser flow covers template creation, persistence after reload, editing, demo results, duplication, deletion and mobile width. Captured screenshots/agent-templates.png from a disposable test account.
 - Next milestone is Day 4 visual workflow editing. Wait for explicit authorization.
+
+## Day 4 · 2026-12-23
+- Applied 0d543d37c461. Added 11 node types, configuration, connection editing, minimap, bounded history, JSON transfer, owner-scoped drafts, validation and version snapshots. See README for preview instructions.
+- Verified 12 backend, 6 frontend and 3 Chrome tests. Schema drift check, strict mypy, Ruff, ESLint, Prettier, TypeScript, production build and npm audit passed. Updated jsdom for the parse5 advisory. Captured screenshots/workflows.png.
+- Editing only. Version loading restores graph references, so deleted agents must be replaced before creating another version. Next milestone is Day 5 LangGraph orchestration, pending authorization.

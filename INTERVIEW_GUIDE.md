@@ -21,3 +21,8 @@ Expand with measured results and the full interview set at release.
 - **How do two editors avoid losing changes?** Both read the same revision. On save, the API locks the owned row, compares revisions and increments on success. The second edit sees a conflict. A transaction lock alone would still allow stale replacement.
 - **Why JSONB?** The API reads a full configuration at once. Stable ownership and search fields remain relational. Pydantic validates the flexible settings, so future configuration changes need a compatibility plan.
 - **What does the demo prove?** It verifies deterministic field mapping, input validation, authorization and the browser-to-database path. It measures no AI quality. The provider protocol keeps the route independent of the demo implementation.
+
+## Day 4
+- **Why store drafts and versions differently?** A draft can have dangling references. Version rows enforce valid endpoints and freeze the selected agents in a transaction.
+- **Why check reachability and cycles separately?** A disconnected subgraph can be acyclic. A reachable subgraph can contain a cycle. Both checks take linear time in graph size.
+- **What did visual testing reveal?** SVG sizing hid edges even though Chrome counted both paths. Correcting the edge layer and inspecting the actual screenshot exposed the difference between DOM presence and visibility.
