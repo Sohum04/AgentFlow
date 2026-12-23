@@ -134,3 +134,15 @@ class WorkflowEdge(Base):
     target: Mapped[str] = mapped_column(String(64), primary_key=True)
     ordinal: Mapped[int]
     route: Mapped[str] = mapped_column(String(5))
+
+
+class Execution(Record):
+    __tablename__ = "executions"
+    version_id: Mapped[UUID] = mapped_column(
+        ForeignKey("workflow_versions.id"), index=True
+    )
+    status: Mapped[str] = mapped_column(String(16))
+    input_text: Mapped[str]
+    result: Mapped[dict[str, object] | None] = mapped_column(JSONB)
+    error: Mapped[str | None]
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

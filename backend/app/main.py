@@ -13,12 +13,14 @@ from starlette.middleware.base import RequestResponseEndpoint
 from .agents import router as agents_router
 from .auth import DB, router
 from .database import Agent, Audit, Login, User
+from .executions import router as executions
 from .workflows import router as workflows
 
 app = FastAPI(title="AgentFlow", version="0.1.0")
 app.include_router(router)
 app.include_router(agents_router)
 app.include_router(workflows)
+app.include_router(executions)
 logger = logging.getLogger("uvicorn.error")
 
 
@@ -39,7 +41,13 @@ def health() -> Health:
 @app.middleware("http")
 async def protect(request: Request, call_next: RequestResponseEndpoint) -> Response:
     if not request.url.path.startswith(
-        ("/api/v1/auth", "/api/v1/agents", "/api/v1/providers", "/api/v1/workflows")
+        (
+            "/api/v1/auth",
+            "/api/v1/agents",
+            "/api/v1/providers",
+            "/api/v1/workflows",
+            "/api/v1/executions",
+        )
     ):
         return await call_next(request)
     if request.method not in {"GET", "HEAD"}:
@@ -88,9 +96,9 @@ async def unavailable(request: Request, exc: SQLAlchemyError) -> JSONResponse:
 
 @app.get("/api/v1/ready", tags=["system"])
 def ready(db: DB) -> dict[str, str]:
-    from .database import Version, Workflow, WorkflowEdge, WorkflowNode
+    from .database import Execution, Version, Workflow, WorkflowEdge, WorkflowNode
 
-    for model in (Workflow, Version, WorkflowNode, WorkflowEdge):
+    for model in (Workflow, Version, WorkflowNode, WorkflowEdge, Execution):
         db.execute(select(model).limit(0))
     db.execute(
         select(User.id, Login.id, Audit.id, Agent.id)

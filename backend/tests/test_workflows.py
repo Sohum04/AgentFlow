@@ -100,3 +100,55 @@ def test_agent_snapshot(db: Session) -> None:
     snapshot = db.scalars(select(Version).where(Version.workflow_id == w["id"])).one()
     assert agent["id"] in snapshot.agents
     assert c.post(base + "/validate", json=g).json()["errors"]
+
+
+def test_execution(db: Session) -> None:
+    c = user()
+    other = user()
+    template = c.get("/api/v1/providers").json()["templates"][0]
+    template["output_schema"] = {"words": "word_count"}
+    agent = c.post("/api/v1/agents", json=template).json()["id"]
+    steps = [
+        ("Start", ""),
+        ("Input", "Question"),
+        ("Condition", "hello"),
+        ("Prompt", "Prefix {{input}}"),
+        ("Agent", agent),
+        ("Output", "Answer"),
+        ("End", ""),
+    ]
+    nodes = [
+        {"id": k, "kind": k, "label": k, "x": 0, "y": 0, "value": v} for k, v in steps
+    ]
+    edges = [
+        {"source": a, "target": b, "route": r}
+        for a, b, r in [
+            ("Start", "Input", ""),
+            ("Input", "Condition", ""),
+            ("Condition", "Prompt", "true"),
+            ("Condition", "Output", "false"),
+            ("Prompt", "Agent", ""),
+            ("Agent", "Output", ""),
+            ("Output", "End", ""),
+        ]
+    ]
+    w = c.post(base, json={"name": "Route", "nodes": nodes, "edges": edges}).json()[
+        "id"
+    ]
+    p = f"{base}/{w}/versions"
+    assert c.post(p + "?revision=1").status_code == 201
+    c.delete(f"/api/v1/agents/{agent}?revision=1")
+    assert other.post(p + "/1/run", json={"text": "hello"}).status_code == 404
+    for text, expected in [("HELLO world", {"words": 3}), ("skip", {"text": "skip"})]:
+        r = c.post(p + "/1/run", json={"text": text})
+        assert r.status_code == 202
+        path = "/api/v1/executions/" + r.json()["id"]
+        assert other.get(path).status_code == 404
+        done = c.get(path).json()
+        assert done["status"] == "succeeded"
+        assert done["result"]["output"] == expected
+        assert done["result"]["steps"][2]["route"] == (
+            "false" if text == "skip" else "true"
+        )
+    r = c.post(p + "/1/run", json={"text": "hello" + "x" * 3995})
+    assert c.get("/api/v1/executions/" + r.json()["id"]).json()["status"] == "failed"
