@@ -558,14 +558,27 @@ function Editor({
                   />
                 </label>
               )}
-              {node.kind === "Agent" && (
+              {node.kind === "Parallel" && (
+                <p>
+                  Connect 2–4 Agent workers. Each must connect directly to the
+                  same next node. Without a supervisor, workers receive
+                  identical input.
+                </p>
+              )}
+              {(node.kind === "Agent" || node.kind === "Parallel") && (
                 <label>
-                  Saved agent
+                  {node.kind === "Parallel"
+                    ? "Supervisor (optional)"
+                    : "Saved agent"}
                   <select
                     value={node.value}
                     onChange={(e) => change({ value: e.target.value })}
                   >
-                    <option value="">Select agent</option>
+                    <option value="">
+                      {node.kind === "Parallel"
+                        ? "Shared input"
+                        : "Select agent"}
+                    </option>
                     {agents.data?.map((a) => (
                       <option key={a.id} value={a.id}>
                         {a.definition.name}

@@ -10,6 +10,9 @@ type Step = {
   provider?: string;
   model?: string;
   route?: string;
+  group?: string;
+  task?: string;
+  result?: string;
 };
 type Run = {
   id: string;
@@ -94,12 +97,26 @@ export function Runner({ id, latest }: { id: string; latest: number }) {
           <ol className="flex flex-wrap gap-2 my-3">
             {current.result.steps.map((s) => (
               <li key={s.node}>
+                {s.kind === "Parallel" && s.provider
+                  ? "Supervisor · "
+                  : s.group
+                    ? "Worker · "
+                    : ""}
                 {s.name}
                 {s.route && " → " + s.route}
                 {s.provider && " · " + s.provider + " / " + s.model}
               </li>
             ))}
           </ol>
+          {current.result.steps
+            .filter((s) => s.group)
+            .map((s) => (
+              <details key={s.node} className="my-2">
+                <summary>{s.name} · worker details</summary>
+                <p>{s.task || "Shared input"}</p>
+                <pre className="whitespace-pre-wrap break-all">{s.result}</pre>
+              </details>
+            ))}
           <pre className="whitespace-pre-wrap break-all">
             {JSON.stringify(current.result.output, null, 2)}
           </pre>
