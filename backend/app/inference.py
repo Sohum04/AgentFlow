@@ -52,6 +52,19 @@ async def infer(a: Definition, text: str) -> tuple[str, dict[str, str | int]]:
     if a.provider == "demo":
         output = Demo().run(a, Probe(text=text)).output
         return json.dumps(output, ensure_ascii=False), output
+    content = await chat(
+        a,
+        text,
+        Answer.model_json_schema(),
+        "Return only a JSON object with a single string field named text.",
+    )
+    answer = Answer.model_validate_json(content)
+    return answer.text, {"text": answer.text}
+
+
+async def chat(
+    a: Definition, text: str, schema: dict[str, object], instruction: str
+) -> str:
     local = a.provider == "ollama"
     payload: dict[str, object] = {
         "model": a.model,
@@ -59,7 +72,7 @@ async def infer(a: Definition, text: str) -> tuple[str, dict[str, str | int]]:
         "messages": [
             {
                 "role": "system",
-                "content": f"Role: {a.role}\n{a.system_prompt}\nReturn only a JSON object with a single string field named text.",
+                "content": f"Role: {a.role}\n{a.system_prompt}\n{instruction}",
             },
             {"role": "user", "content": text},
         ],
@@ -67,7 +80,7 @@ async def infer(a: Definition, text: str) -> tuple[str, dict[str, str | int]]:
     headers = {}
     if local:
         payload.update(
-            format=Answer.model_json_schema(),
+            format=schema,
             options={"temperature": a.temperature, "num_predict": a.max_tokens},
         )
     else:
@@ -91,5 +104,7 @@ async def infer(a: Definition, text: str) -> tuple[str, dict[str, str | int]]:
             raw.extend(chunk)
     data = json.loads(raw)
     msg = data["message"] if local else data["choices"][0]["message"]
-    answer = Answer.model_validate_json(msg["content"])
-    return answer.text, {"text": answer.text}
+    content = msg["content"]
+    if not isinstance(content, str):
+        raise TypeError("Expected structured content")
+    return content

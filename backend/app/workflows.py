@@ -67,6 +67,34 @@ class Report(BaseModel):
     errors: list[str]
 
 
+def teams(g: Graph) -> dict[str, tuple[list[Node], str]]:
+    """Validate fork/join boundaries even for previously published graphs."""
+    groups = {}
+    nodes = {n.id: n for n in g.nodes}
+    for fork in g.nodes:
+        if fork.kind != "Parallel":
+            continue
+        workers = [
+            nodes[e.target]
+            for e in g.edges
+            if e.source == fork.id and e.target in nodes
+        ]
+        if not 2 <= len(workers) <= 4 or any(w.kind != "Agent" for w in workers):
+            raise ValueError(f"{fork.label} — connect two to four Agent workers")
+        joins = set()
+        for w in workers:
+            targets = [e.target for e in g.edges if e.source == w.id]
+            if len(targets) != 1 or sum(e.target == w.id for e in g.edges) != 1:
+                raise ValueError(f"{w.label} — workers need one input and one output")
+            joins.add(targets[0])
+        if len(joins) != 1:
+            raise ValueError(
+                f"{fork.label} — workers must connect to the same destination"
+            )
+        groups[fork.id] = (workers, joins.pop())
+    return groups
+
+
 def inspect(g: Graph, active: Active, db: DB) -> tuple[Report, dict[str, object]]:
     errors = []
     ids = {n.id for n in g.nodes}
@@ -96,7 +124,11 @@ def inspect(g: Graph, active: Active, db: DB) -> tuple[Report, dict[str, object]
         if i not in reachable:
             reachable.add(i)
             queue.extend(e.target for e in out[i])
-    wanted = {n.value for n in g.nodes if n.kind == "Agent"}
+    try:
+        teams(g)
+    except ValueError as exc:
+        errors.append(str(exc))
+    wanted = {n.value for n in g.nodes if n.kind in {"Agent", "Parallel"} and n.value}
     keys = []
     for key in wanted:
         try:
@@ -128,7 +160,9 @@ def inspect(g: Graph, active: Active, db: DB) -> tuple[Report, dict[str, object]
                 errors.append(prefix + "connect at least two paths")
         elif len(edges) != (0 if n.kind == "End" else 1):
             errors.append(prefix + "invalid number of outgoing connections")
-        if n.kind == "Agent" and n.value not in agents:
+        if (
+            n.kind == "Agent" or (n.kind == "Parallel" and n.value)
+        ) and n.value not in agents:
             errors.append(prefix + "select an available agent")
         if n.kind == "Tool" and n.value not in get_args(Tool):
             errors.append(prefix + "select a tool")

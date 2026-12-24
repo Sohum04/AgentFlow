@@ -3,9 +3,10 @@ from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from .collaboration import collaborate
 from .inference import ConfigurationError, endpoint, infer
 from .providers import Definition
-from .workflows import Graph, Node
+from .workflows import Graph, Node, teams
 
 
 class State(TypedDict):
@@ -16,6 +17,11 @@ class State(TypedDict):
 
 
 def compile_graph(graph: Graph, snapshots: dict[str, Any]) -> Any:
+    try:
+        groups = teams(graph)
+    except ValueError as exc:
+        raise ConfigurationError(str(exc)) from exc
+    workers = {w.id for members, _ in groups.values() for w in members}
     builder = StateGraph(State)
     agents: dict[str, Definition] = {}
 
@@ -25,6 +31,7 @@ def compile_graph(graph: Graph, snapshots: dict[str, Any]) -> Any:
             output = state["output"]
             trace = {"node": n.id, "name": n.label, "kind": n.kind}
             route = ""
+            details: list[dict[str, str]] = []
             if n.kind == "Prompt":
                 text = (
                     n.value.replace("{{input}}", text)
@@ -32,6 +39,14 @@ def compile_graph(graph: Graph, snapshots: dict[str, Any]) -> Any:
                     else n.value + "\n" + text
                 )
                 output = {"text": text}
+            elif n.kind == "Parallel":
+                if n.value:
+                    supervisor = agents[n.id]
+                    trace.update(provider=supervisor.provider, model=supervisor.model)
+                text, merged, details = await collaborate(
+                    n, groups[n.id][0], agents, text
+                )
+                output = dict(merged)
             elif n.kind == "Agent":
                 a = agents[n.id]
                 text, output = await infer(a, text)
@@ -42,7 +57,10 @@ def compile_graph(graph: Graph, snapshots: dict[str, Any]) -> Any:
             if len(text) > 4000:
                 raise ValueError("State exceeds limit")
             return State(
-                text=text, output=output, route=route, steps=[*state["steps"], trace]
+                text=text,
+                output=output,
+                route=route,
+                steps=[*state["steps"], trace, *details],
             )
 
         return execute
@@ -51,17 +69,26 @@ def compile_graph(graph: Graph, snapshots: dict[str, Any]) -> Any:
         return state["route"]
 
     for n in graph.nodes:
-        if n.kind in {"Parallel", "Tool", "Transform", "Approval"}:
+        if n.kind in {"Tool", "Transform", "Approval"}:
             raise ConfigurationError(f"{n.kind} execution is unavailable.")
-        if n.kind == "Agent":
+        if n.kind == "Agent" or (n.kind == "Parallel" and n.value):
+            if n.value not in snapshots:
+                raise ConfigurationError("Missing frozen agent. Create a new version.")
             frozen = snapshots[n.value]
             a = Definition.model_validate({"name": frozen["name"], **frozen["config"]})
             if a.provider != "demo":
                 endpoint(a)
             agents[n.id] = a
+        if n.id in workers:
+            continue
         builder.add_node("step_" + n.id, step(n))
     for n in graph.nodes:
+        if n.id in workers:
+            continue
         key = "step_" + n.id
+        if n.id in groups:
+            builder.add_edge(key, "step_" + groups[n.id][1])
+            continue
         if n.kind == "Start":
             builder.add_edge(START, key)
         if n.kind == "End":

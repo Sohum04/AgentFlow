@@ -152,3 +152,27 @@ def test_execution(db: Session) -> None:
         )
     r = c.post(p + "/1/run", json={"text": "hello" + "x" * 3995})
     assert c.get("/api/v1/executions/" + r.json()["id"]).json()["status"] == "failed"
+
+
+def test_team_execution(db: Session) -> None:
+    from test_collaboration import team
+
+    c = user()
+    other = user()
+    templates = c.get("/api/v1/providers").json()["templates"]
+    g = team()
+    for node, t in zip(g.nodes[1:4], [templates[-1], *templates[:2]], strict=True):
+        node.value = c.post("/api/v1/agents", json=t).json()["id"]
+    supervisor = g.nodes[1].value
+    g.nodes[1].value = other.post("/api/v1/agents", json=templates[-1]).json()["id"]
+    assert c.post(base + "/validate", json=g.model_dump()).json()["errors"]
+    g.nodes[1].value = supervisor
+    w = c.post(base, json=g.model_dump()).json()
+    path = base + "/" + w["id"] + "/versions"
+    assert c.post(path + "?revision=1").status_code == 201
+    assert c.delete("/api/v1/agents/" + supervisor + "?revision=1").status_code == 204
+    r = c.post(path + "/1/run", json={"text": "notes"})
+    done = c.get("/api/v1/executions/" + r.json()["id"]).json()
+    assert done["status"] == "succeeded"
+    assert set(done["result"]["output"]) == {"a", "b"}
+    assert done["result"]["steps"][2]["task"]
