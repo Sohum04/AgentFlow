@@ -136,3 +136,10 @@ sequenceDiagram
  Browser->>FastAPI: Poll by execution ID
 ```
 The in-process task has its own database session for completion. A process-local semaphore permits four outstanding runs. A 120 second deadline and 105-step recursion limit bound execution. Text passed between nodes is capped at 4000 characters. The API rejects unsupported nodes on any path before starting. No durable queue or intermediate recovery exists yet. A server crash can leave a running row unfinished. Celery and streaming remain future milestones.
+
+## Day 6 · parallel collaboration
+A Parallel node stores an optional supervisor agent ID in its value. Validation enforces two to four direct Agent workers with no other inputs and one common downstream node. Version creation snapshots every referenced agent using the existing owner-scoped lookup. Rechecking the shape during compilation also protects previously saved versions.
+
+LangGraph represents the group as one async node. A supervisor can generate exactly one task per worker in edge order. Pydantic validates live assignments before dispatch. The planner cannot choose additional workers. Each worker gets a private input derived from the same objective. Python TaskGroup waits for all calls and cancels unfinished siblings on failure. The join constructs a fresh mapping keyed by node ID in edge order. LangGraph receives one state update and invokes the next step once. A downstream agent can synthesize the combined results.
+
+Worker trace entries contain the group ID, delegated task, provider, model and observable result. The application bounds concurrency to four workers per group and four active runs per process. Providers may queue requests internally. There are no recursive delegation loops.

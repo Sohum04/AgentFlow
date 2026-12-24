@@ -33,3 +33,8 @@ Published [Sohum04/AgentFlow](https://github.com/Sohum04/AgentFlow) on main. Bot
 - Applied c8308f6da2b6. Compiled sequential and conditional LangGraph versions, added frozen agent dispatch, bounded in-process background execution, result persistence and browser polling.
 - Passed 16 backend tests including an opt-in Ollama qwen2.5-coder:1.5b check, 6 frontend tests and 3 Chrome flows. OpenAI-compatible HTTP was mocked. Ruff, mypy, pip check, schema drift, ESLint, Prettier and production build passed. See README for preview and provider settings.
 - No parallel, tool, transform or approval execution. In-process work does not survive restart. Live output uses a fixed text envelope. Next is Day 6 collaboration, pending explicit authorization.
+
+## Day 6 · 2026-12-24
+- Implemented supervisor delegation, parallel shared-input mode, ordered worker results, strict fork/join validation and worker details in saved runs. No database migration required.
+- Passed 22 backend tests including two opt-in local Ollama tests using qwen2.5-coder:1.5b, six frontend tests and four Chrome flows. Ruff, formatting, strict mypy, pip check, Alembic drift, ESLint, Prettier and production build passed. See README for preview instructions.
+- A group supports two to four direct workers and a common join. Merged state is limited to 4,000 characters. Jobs remain in-process. Day 7 tools and background processing require explicit authorization.

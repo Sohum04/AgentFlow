@@ -3,7 +3,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB) ![React](https://img.shields.io/badge/React-19-087EA4) ![License](https://img.shields.io/badge/License-MIT-7454DE)
 
-A personal, AI-assisted engineering project by Sohum Lad exploring how teams can build and inspect multi-agent workflows. The current app includes account registration, sign-in, a protected workspace, revocable sessions, reusable agents, PostgreSQL persistence and API diagnostics. The visual editor saves drafts and versioned graphs. LangGraph runs sequential and conditional paths using frozen agent settings. No evaluation results exist yet.
+A personal, AI-assisted engineering project by Sohum Lad exploring how teams can build and inspect multi-agent workflows. The current app includes account registration, sign-in, a protected workspace, revocable sessions, reusable agents, PostgreSQL persistence and API diagnostics. The visual editor saves drafts and versioned graphs. LangGraph runs sequential, conditional and parallel paths using frozen agent settings. No evaluation results exist yet.
 
 ![Authenticated test workspace connected to the local API](screenshots/overview.png)
 
@@ -45,7 +45,7 @@ Open **Workflows → New workflow**. Add a Prompt, enter its prompt text and con
 
 ![Workflow editor in Chrome](screenshots/workflows.png)
 
-Drag or click toolbar nodes. Select a node to rename, configure, duplicate or remove it. Click a connection in the inspector to remove it. Conditions require distinct true and false destinations. Parallel steps need at least two outgoing paths. The editor supports 50 undo steps. JSON files contain graph definitions and agent IDs, excluding agent snapshots. Imported graphs need validation before versioning.
+Drag or click toolbar nodes. Select a node to rename, configure, duplicate or remove it. Click a connection in the inspector to remove it. Conditions require distinct true and false destinations. Parallel steps require two to four Agent workers with one common destination. The editor supports 50 undo steps. JSON files contain graph definitions and agent IDs, excluding agent snapshots. Imported graphs need validation before versioning.
 
 Under /api/v1/workflows, GET lists drafts (offset, 21 rows including lookahead), POST creates, POST /validate checks a graph, GET /{id} reads, PUT /{id}?revision=N replaces, POST /{id}/versions?revision=N snapshots and GET /{id}/versions/{number} retrieves the graph. Use the same session and write header as the agent API. Graphs are limited to 100 nodes, 200 edges and 1 MiB per write. Cycles are unsupported. See the supported execution subset below.
 
@@ -56,9 +56,29 @@ Open **Run saved version**, choose the version, enter some text and click **Run 
 
 - Start and Input use the supplied text. A Prompt substitutes `{{input}}` or appends the input on a new line. Prompt steps format text without a model call.
 - Agent uses the version snapshot. Demo produces the configured deterministic mapping and passes serialized JSON onward. Live providers return validated JSON with a single text field and pass that text onward. The field mapping editor applies to demo only.
-- Condition performs a case-insensitive substring match against current text. Output and End preserve the latest result. Parallel, Tool, Transform and Approval nodes block execution before dispatch.
+- Condition performs a case-insensitive substring match against current text. Output and End preserve the latest result. Tool, Transform and Approval nodes block execution before dispatch.
 - Try Start → Condition → Prompt → End with a second Condition → End edge. Set the condition to `urgent`, route true to Prompt and false directly to End. Set the prompt to `Review: {{input}}`. Compare `urgent request` with `routine request`.
 - Authenticated POST `/api/v1/workflows/{id}/versions/{number}/run` with the write header and `{"text":"hello"}` returns 202 and an execution ID. GET `/api/v1/executions/{id}` returns owner-scoped status, finish time, result and sanitized error. Keep the ID to retrieve it after navigation.
+
+### Try supervisor and worker collaboration
+Create Research, Planning and Supervisor agents from the templates. The demo defaults need no model. In a new workflow connect the following nodes. Use distinct Agent nodes and choose their saved agents in the inspector.
+
+```mermaid
+flowchart LR
+ Start --> Team[Parallel]
+ Team --> Research
+ Team --> Planning
+ Research --> End
+ Planning --> End
+```
+
+Select Parallel and choose the Supervisor agent. Save a version and run it with `Compare launch options`. Expand each worker's details to see its assigned task and structured response. Choose Shared input instead to send the same input to both workers. For a written synthesis, route both workers to the same live report writer agent, then connect it to End.
+
+![Browser test with deterministic supervisor and worker agents](screenshots/team.png)
+
+Each worker must have a single incoming connection and one exit to the shared destination. The final mapping uses worker node IDs as keys and response strings as values. The whole merged JSON must fit the 4,000-character state limit. Keep responses short. If one branch fails the group fails. Runs have a 120-second deadline.
+
+The deterministic supervisor builds role-based assignments. A live supervisor generates a validated task list in connection order. To exercise the live group with the model below, run the optional test command with `tests/test_collaboration.py::test_local_team` as the test path.
 
 ### Optional local inference
 Start Ollama with `ollama serve` and choose an installed model from `ollama list`. Set OLLAMA_MODELS in the root .env to its exact tag, then restart the API. Create an Ollama agent with that tag, add it between Start and End, create a version and run it. Use only locally installed models for offline operation. The optional test from backend with the virtual environment activated is

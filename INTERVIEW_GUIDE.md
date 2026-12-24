@@ -31,3 +31,8 @@ Expand with measured results and the full interview set at release.
 - **Why compile a version?** Versions bind graph structure to the agent settings present at publication. The same version can still produce different live answers because models and sampling vary.
 - **How does a branch work?** A condition records a true or false route in typed state. LangGraph uses that key to select an outgoing edge. Tests verify both paths after deleting the original agent.
 - **What does 202 guarantee?** A database row exists and the API accepted work. Process failure can still interrupt the task. Durable delivery, reconciliation and idempotent recovery are separate concerns.
+
+## Day 6
+- **Why one LangGraph node per group?** Each worker receives an isolated input. TaskGroup provides concurrent execution and failure cancellation. A single join writes shared state, avoiding conflicting updates.
+- **How did you verify concurrency?** A two-party barrier forces both test workers to enter before either returns. A second test verifies cancellation on failure. Each independent event loop needs its own barrier.
+- **Does a stable merge make inference deterministic?** No. It fixes ordering and identity. Model outputs and provider scheduling can still vary.

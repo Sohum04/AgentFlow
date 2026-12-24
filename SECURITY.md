@@ -21,3 +21,6 @@ Workflow writes require the same session and write header. Imported definitions 
 
 ## Version execution
 Live providers require server-configured model allowlists. Keep endpoints on trusted infrastructure. HTTP is allowed only for loopback hosts. Do not expose a billable endpoint to untrusted users. All registered users can invoke allowed models. Disable external tracing and avoid sensitive input. Prompts and input are sent to the selected model endpoint. Run input, output and observable step metadata persist in PostgreSQL without automatic expiry. Model output is untrusted data and cannot invoke tools. Errors omit upstream bodies. Process-local limits do not provide distributed quota enforcement.
+
+## Collaboration
+A live supervisor sees the objective, worker labels and roles. Its generated tasks are untrusted data. The saved graph fixes all destinations and model settings. Workers receive the objective and their own assignment. A downstream agent may receive all merged responses. Review model endpoints before combining providers. Cancellation of an HTTP request cannot guarantee cancellation at an external provider. Group failures discard partial results.
