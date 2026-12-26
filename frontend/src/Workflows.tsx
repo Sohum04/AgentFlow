@@ -593,18 +593,50 @@ function Editor({
                 </label>
               )}
               {node.kind === "Tool" && (
-                <label>
-                  Tool permission
-                  <select
-                    value={node.value}
-                    onChange={(e) => change({ value: e.target.value })}
-                  >
-                    <option value="">Select tool</option>
-                    {catalog.data?.tools.map((t) => (
-                      <option key={t}>{t}</option>
-                    ))}
-                  </select>
-                </label>
+                <>
+                  <label>
+                    Authorizing agent
+                    <select
+                      value={node.value.split(":")[0]}
+                      onChange={(e) => change({ value: e.target.value + ":" })}
+                    >
+                      <option value="">Choose agent</option>
+                      {agents.data?.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.definition.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Allowed tool
+                    <select
+                      value={node.value.split(":")[1] ?? ""}
+                      onChange={(e) =>
+                        change({
+                          value:
+                            node.value.split(":")[0] + ":" + e.target.value,
+                        })
+                      }
+                    >
+                      <option value="">Choose enabled tool</option>
+                      {agents.data
+                        ?.find((a) => a.id === node.value.split(":")[0])
+                        ?.definition.allowed_tools.filter(
+                          (t) =>
+                            t !== "knowledge" &&
+                            catalog.data?.tools.includes(t),
+                        )
+                        .map((t) => (
+                          <option key={t}>{t}</option>
+                        ))}
+                    </select>
+                  </label>
+                  <p>
+                    Uses current workflow text. Knowledge retrieval is
+                    unavailable.
+                  </p>
+                </>
               )}
               {node.kind === "Condition" && (
                 <select

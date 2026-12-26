@@ -10,13 +10,16 @@ type Step = {
   provider?: string;
   model?: string;
   route?: string;
+  tool?: string;
   group?: string;
   task?: string;
   result?: string;
 };
 type Run = {
   id: string;
-  status: "running" | "succeeded" | "failed";
+  attempts: number;
+  status:
+    "queued" | "retrying" | "cancelled" | "running" | "succeeded" | "failed";
   error: string | null;
   result: { steps: Step[]; output: Record<string, string | number> } | null;
 };
@@ -30,16 +33,24 @@ export function Runner({ id, latest }: { id: string; latest: number }) {
         text,
       }),
   });
+  const active = (r?: Run) =>
+    !!r && ["queued", "running", "retrying"].includes(r.status);
   const run = useQuery({
     queryKey: ["execution", start.data?.id],
     enabled: !!start.data,
     queryFn: () => api<Run>("executions/" + start.data!.id),
     retry: 1,
     refetchInterval: (q) =>
-      q.state.error || q.state.data?.status !== "running" ? false : 900,
+      q.state.error || !active(q.state.data) ? false : 900,
   });
   const current = run.data ?? start.data;
-  const busy = start.isPending || current?.status === "running";
+  const busy = start.isPending || active(current);
+  const cancel = useMutation({
+    mutationFn: () => api<Run>("executions/" + current!.id + "/cancel", "POST"),
+    onSettled: () => {
+      void run.refetch();
+    },
+  });
   return (
     <details className="runner">
       <summary>Run saved version</summary>
@@ -80,6 +91,18 @@ export function Runner({ id, latest }: { id: string; latest: number }) {
           {busy ? "Running…" : "Run workflow"}
         </Button>
       </div>
+      {current && busy && (
+        <Button
+          variant="outline"
+          disabled={cancel.isPending}
+          onClick={() => cancel.mutate()}
+        >
+          Cancel run
+        </Button>
+      )}
+      {cancel.error && active(current) && (
+        <p role="alert">{cancel.error.message}</p>
+      )}
       {start.error && <p role="alert">{start.error.message}</p>}
       {run.error && (
         <Button variant="outline" onClick={() => run.refetch()}>
@@ -88,7 +111,8 @@ export function Runner({ id, latest }: { id: string; latest: number }) {
       )}
       {current && (
         <p className="break-all">
-          Version {version} · {current.status} · {current.id}
+          Version {version} · {current.status} · Attempts {current.attempts} ·{" "}
+          {current.id}
         </p>
       )}
       {current?.error && <p role="alert">{current.error}</p>}
@@ -103,6 +127,7 @@ export function Runner({ id, latest }: { id: string; latest: number }) {
                     ? "Worker · "
                     : ""}
                 {s.name}
+                {s.tool && " · " + s.tool}
                 {s.route && " → " + s.route}
                 {s.provider && " · " + s.provider + " / " + s.model}
               </li>

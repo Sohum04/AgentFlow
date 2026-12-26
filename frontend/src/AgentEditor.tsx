@@ -198,7 +198,9 @@ export function AgentEditor({
       </article>
       <article>
         <h4>Allowed tools</h4>
-        <p>Permissions only. Tool execution is unavailable.</p>
+        <p>
+          Tool nodes require these permissions. Knowledge retrieval is pending.
+        </p>
         <div className="flex flex-wrap gap-2 mt-3">
           {catalog.tools.map((tool) => (
             <label key={tool} className="tool">
