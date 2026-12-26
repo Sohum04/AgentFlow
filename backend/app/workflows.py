@@ -1,5 +1,5 @@
 from graphlib import CycleError, TopologicalSorter
-from typing import Annotated, Literal, get_args
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query
@@ -8,7 +8,8 @@ from sqlalchemy import select
 
 from .auth import DB, Active
 from .database import Agent, Audit, Version, Workflow, WorkflowEdge, WorkflowNode
-from .providers import Input, Tool
+from .providers import Input
+from .toolbox import registry
 
 router = APIRouter(prefix="/api/v1/workflows", tags=["workflows"])
 Key = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")]
@@ -129,6 +130,7 @@ def inspect(g: Graph, active: Active, db: DB) -> tuple[Report, dict[str, object]
     except ValueError as exc:
         errors.append(str(exc))
     wanted = {n.value for n in g.nodes if n.kind in {"Agent", "Parallel"} and n.value}
+    wanted.update(n.value.partition(":")[0] for n in g.nodes if n.kind == "Tool")
     keys = []
     for key in wanted:
         try:
@@ -164,8 +166,15 @@ def inspect(g: Graph, active: Active, db: DB) -> tuple[Report, dict[str, object]
             n.kind == "Agent" or (n.kind == "Parallel" and n.value)
         ) and n.value not in agents:
             errors.append(prefix + "select an available agent")
-        if n.kind == "Tool" and n.value not in get_args(Tool):
-            errors.append(prefix + "select a tool")
+        if n.kind == "Tool":
+            owner, _, name = n.value.partition(":")
+            agent = agents.get(owner)
+            if (
+                name not in registry
+                or not isinstance(agent, dict)
+                or name not in agent["config"]["allowed_tools"]
+            ):
+                errors.append(prefix + "select an agent and permitted tool")
         if (
             n.kind in ("Input", "Prompt", "Condition", "Transform", "Approval")
             and not n.value
@@ -283,6 +292,10 @@ def history(id: UUID, number: int, active: Active, db: DB) -> Graph:
     )
     if not v:
         raise HTTPException(404, "Version not found")
+    return load_graph(db, v)
+
+
+def load_graph(db: DB, v: Version) -> Graph:
     return Graph(
         name=v.name,
         nodes=[

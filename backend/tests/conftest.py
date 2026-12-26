@@ -9,9 +9,16 @@ from app.main import app
 
 
 @pytest.fixture
-def db() -> Iterator[Session]:
+def db(monkeypatch: pytest.MonkeyPatch) -> Iterator[Session]:
     attempts.clear()
     with engine.connect() as conn:
+        import asyncio
+
+        from app import executions, worker
+
+        monkeypatch.setattr(
+            executions, "dispatch", lambda id: asyncio.run(worker.run(conn, id))
+        )
         txn = conn.begin()
         with Session(
             conn, join_transaction_mode="create_savepoint", expire_on_commit=False

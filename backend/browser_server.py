@@ -22,7 +22,27 @@ try:
     os.environ["PGOPTIONS"] = f"-c search_path={schema}"
     os.environ["COOKIE_SECURE"] = "false"
     subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], check=True)
-    uvicorn.run("app.main:app", host="127.0.0.1", port=8011)
+    os.environ["WORKER_QUEUE"] = schema
+    worker = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "celery",
+            "-A",
+            "app.worker:celery",
+            "worker",
+            "--pool=solo",
+            "--without-gossip",
+            "--without-mingle",
+            "--without-heartbeat",
+            "--loglevel=WARNING",
+        ]
+    )
+    try:
+        uvicorn.run("app.main:app", host="127.0.0.1", port=8011)
+    finally:
+        worker.terminate()
+        worker.wait(timeout=10)
 finally:
     with admin.begin() as connection:
         connection.execute(DropSchema(schema, cascade=True))

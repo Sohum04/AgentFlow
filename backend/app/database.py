@@ -146,3 +146,17 @@ class Execution(Record):
     result: Mapped[dict[str, object] | None] = mapped_column(JSONB)
     error: Mapped[str | None]
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(server_default="0")
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ToolCall(Record):
+    __tablename__ = "tool_calls"
+    execution_id: Mapped[UUID] = mapped_column(
+        ForeignKey("executions.id", ondelete="CASCADE"), index=True
+    )
+    node: Mapped[str]
+    tool: Mapped[str]
+    attempt: Mapped[int]
+    status: Mapped[str]
+    duration_ms: Mapped[int]

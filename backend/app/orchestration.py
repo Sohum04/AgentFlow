@@ -6,6 +6,7 @@ from langgraph.graph import END, START, StateGraph
 from .collaboration import collaborate
 from .inference import ConfigurationError, endpoint, infer
 from .providers import Definition
+from .tools import authorize, invoke
 from .workflows import Graph, Node, teams
 
 
@@ -23,6 +24,7 @@ def compile_graph(graph: Graph, snapshots: dict[str, Any]) -> Any:
         raise ConfigurationError(str(exc)) from exc
     workers = {w.id for members, _ in groups.values() for w in members}
     builder = StateGraph(State)
+    tools: dict[str, str] = {}
     agents: dict[str, Definition] = {}
 
     def step(n: Node) -> Any:
@@ -38,6 +40,10 @@ def compile_graph(graph: Graph, snapshots: dict[str, Any]) -> Any:
                     if "{{input}}" in n.value
                     else n.value + "\n" + text
                 )
+                output = {"text": text}
+            elif n.kind == "Tool":
+                text = await invoke(n.id, tools[n.id], text)
+                trace["tool"] = tools[n.id]
                 output = {"text": text}
             elif n.kind == "Parallel":
                 if n.value:
@@ -69,7 +75,13 @@ def compile_graph(graph: Graph, snapshots: dict[str, Any]) -> Any:
         return state["route"]
 
     for n in graph.nodes:
-        if n.kind in {"Tool", "Transform", "Approval"}:
+        if n.kind == "Tool":
+            owner = n.value.partition(":")[0]
+            tools[n.id] = authorize(
+                n.value,
+                snapshots.get(owner, {}).get("config", {}).get("allowed_tools", []),
+            )
+        if n.kind in {"Transform", "Approval"}:
             raise ConfigurationError(f"{n.kind} execution is unavailable.")
         if n.kind == "Agent" or (n.kind == "Parallel" and n.value):
             if n.value not in snapshots:

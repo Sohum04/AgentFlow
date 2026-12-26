@@ -176,3 +176,110 @@ def test_team_execution(db: Session) -> None:
     assert done["status"] == "succeeded"
     assert set(done["result"]["output"]) == {"a", "b"}
     assert done["result"]["steps"][2]["task"]
+
+
+def test_tool_execution(db: Session) -> None:
+    from sqlalchemy import select
+
+    from app.database import ToolCall
+
+    c = user()
+    template = c.get("/api/v1/providers").json()["templates"][1]
+    agent = c.post("/api/v1/agents", json=template).json()["id"]
+    g = graph()
+    node = {
+        "id": "calc",
+        "label": "Calculate",
+        "kind": "Tool",
+        "value": agent + ":pdf",
+        "x": 0,
+        "y": 0,
+    }
+    g["nodes"].append(node)
+    g["edges"] = [
+        {"source": "Start", "target": "calc"},
+        {"source": "calc", "target": "End"},
+    ]
+    assert c.post(base + "/validate", json=g).json()["errors"]
+    node["value"] = agent + ":calculator"
+    w = c.post(base, json=g).json()
+    p = base + "/" + w["id"] + "/versions"
+    assert c.post(p + "?revision=1").status_code == 201
+    r = c.post(p + "/1/run", json={"text": "12*3"}).json()
+    result = c.get("/api/v1/executions/" + r["id"]).json()
+    assert result["result"]["output"]["text"] == "36.0"
+    assert (
+        db.scalars(select(ToolCall).where(ToolCall.execution_id == r["id"]))
+        .one()
+        .status
+        == "succeeded"
+    )
+
+
+def test_cancel_and_retry(db: Session, monkeypatch: Any) -> None:
+    import asyncio
+    from uuid import UUID
+
+    import httpx
+
+    from app import executions, worker
+
+    c = user()
+    other = user()
+    w = c.post(base, json=graph()).json()
+    p = base + "/" + w["id"] + "/versions"
+    assert c.post(p + "?revision=1").status_code == 201
+    monkeypatch.setattr(executions, "dispatch", lambda id: None)
+
+    def queue() -> str:
+        return str(c.post(p + "/1/run", json={"text": "hi"}).json()["id"])
+
+    def deliver(id: str) -> None:
+        asyncio.run(worker.run(db.get_bind(), UUID(id)))
+
+    id = queue()
+    path = "/api/v1/executions/" + id + "/cancel"
+    assert other.post(path).status_code == 404
+    assert c.post(path).json()["status"] == "cancelled"
+    deliver(id)
+    assert c.post(path).status_code == 409
+    calls = []
+
+    async def flaky(*args: object) -> dict[str, object]:
+        calls.append(1)
+        if len(calls) == 1:
+            raise httpx.ConnectError("offline")
+        return {"output": {"text": "ok"}}
+
+    monkeypatch.setattr(worker, "attempt", flaky)
+    id = queue()
+    deliver(id)
+    deliver(id)
+    assert len(calls) == 2
+    data = c.get("/api/v1/executions/" + id).json()
+    assert data["status"] == "succeeded" and data["attempts"] == 2
+
+    async def offline(*args: object) -> dict[str, object]:
+        raise httpx.ConnectError("offline")
+
+    monkeypatch.setattr(worker, "attempt", offline)
+    id = queue()
+    deliver(id)
+    data = c.get("/api/v1/executions/" + id).json()
+    assert data["status"] == "failed" and data["attempts"] == 3
+
+    stopped = []
+
+    async def slow(*args: object) -> dict[str, object]:
+        try:
+            assert c.post("/api/v1/executions/" + id + "/cancel").status_code == 200
+            await asyncio.sleep(5)
+        except asyncio.CancelledError:
+            stopped.append(True)
+            raise
+        raise AssertionError
+
+    monkeypatch.setattr(worker, "attempt", slow)
+    id = queue()
+    deliver(id)
+    assert stopped and c.get("/api/v1/executions/" + id).json()["status"] == "cancelled"
