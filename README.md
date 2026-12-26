@@ -8,14 +8,21 @@ A personal, AI-assisted engineering project by Sohum Lad exploring how teams can
 ![Authenticated test workspace connected to the local API](screenshots/overview.png)
 
 ## Try it on macOS
-Use Python 3.13, Node 24 and npm 11. Run both terminals from the repository root. No API key or Docker installation is required. On Apple Silicon install the pinned development PostgreSQL 17.12 binary once, then start the private cluster. The npm distribution is a beta wrapper. To use your own PostgreSQL instead, skip these two commands and configure DATABASE_URL and COOKIE_SECURE in the root .env as described in .env.example.
+Use Python 3.13, Node 24 and npm 11. Run all three terminals from the repository root. No API key or Docker installation is required. On Apple Silicon install the pinned development PostgreSQL 17.12 binary once, then start the private cluster. The npm distribution is a beta wrapper. To use your own PostgreSQL instead, skip these two commands and configure DATABASE_URL and COOKIE_SECURE in the root .env as described in .env.example.
 
 ```sh
 npm install --prefix .runtime --save-exact @embedded-postgres/darwin-arm64@17.12.0-beta.19
 sh scripts/postgres.sh start
 ```
 
-The database persists under .runtime/pgdata. Stop it from the repository root with `sh scripts/postgres.sh stop`. Start it again before running the API or tests. In the first terminal run
+The database persists under .runtime/pgdata. Stop it from the repository root with `sh scripts/postgres.sh stop`. Start it again before running the API or tests. For Redis, install once using the project-local source build (requires Apple command line tools), then start the private broker each session. An existing private Redis server configured via REDIS_URL can replace these steps.
+
+```sh
+sh scripts/redis.sh install
+sh scripts/redis.sh start
+```
+
+Stop Redis with `sh scripts/redis.sh stop` after stopping workers. In the first terminal run
 
 ```sh
 cd backend
@@ -30,6 +37,14 @@ uvicorn app.main:app --reload
 cd frontend
 npm ci
 npm run dev -- --host 127.0.0.1 --strictPort
+```
+
+In a third terminal start a Celery worker. Use the same root .env or exported settings in API and worker shells, including model allowlists. The local solo pool runs one workflow at a time. Parallel agent calls within a workflow still use asyncio.
+
+```sh
+cd backend
+source .venv/bin/activate
+celery -A app.worker:celery worker --pool=solo --loglevel=INFO
 ```
 
 Create an account with a 12–128 character password at [AgentFlow](http://127.0.0.1:5173). Open Settings to inspect sessions, revoke another login or sign out. Use ⌘K or Ctrl+K to navigate. Switch themes and reload to check persistence. Stop the API and click Refresh to see the failure state. The 30-second probe reports process liveness only. Swagger is at [API docs](http://127.0.0.1:8000/docs).
@@ -56,9 +71,30 @@ Open **Run saved version**, choose the version, enter some text and click **Run 
 
 - Start and Input use the supplied text. A Prompt substitutes `{{input}}` or appends the input on a new line. Prompt steps format text without a model call.
 - Agent uses the version snapshot. Demo produces the configured deterministic mapping and passes serialized JSON onward. Live providers return validated JSON with a single text field and pass that text onward. The field mapping editor applies to demo only.
-- Condition performs a case-insensitive substring match against current text. Output and End preserve the latest result. Tool, Transform and Approval nodes block execution before dispatch.
+- Condition performs a case-insensitive substring match against current text. Output and End preserve the latest result. Transform and Approval nodes block execution before dispatch.
 - Try Start → Condition → Prompt → End with a second Condition → End edge. Set the condition to `urgent`, route true to Prompt and false directly to End. Set the prompt to `Review: {{input}}`. Compare `urgent request` with `routine request`.
 - Authenticated POST `/api/v1/workflows/{id}/versions/{number}/run` with the write header and `{"text":"hello"}` returns 202 and an execution ID. GET `/api/v1/executions/{id}` returns owner-scoped status, finish time, result and sanitized error. Keep the ID to retrieve it after navigation.
+
+### Try a queued tool workflow
+
+Save a Data Analyst agent from the templates. Connect Start → Tool → End. In Tool settings choose the authorizing agent and calculator. Create a version and run `(120 - 90) / 120 * 100`. Expect `25.0`. The worker uses the saved agent's tool permissions without calling a model.
+
+![Calculator result through Celery](screenshots/tool.png)
+
+| Tool | Workflow input |
+| --- | --- |
+| calculator | Numbers, parentheses, unary minus and + - * / |
+| csv | Header and matching rows |
+| json | JSON to parse and serialize |
+| statistics | JSON list of finite numbers |
+| text | Plain text to trim and remove blank lines |
+| pdf | Base64 of a small unencrypted PDF of up to five pages |
+| report | Text to wrap in a Markdown report |
+| datetime | Any nonempty input, returns current UTC time |
+
+The existing 4,000-character state limit applies to both input and output, so inline PDFs must be tiny. Knowledge retrieval and document uploads are pending. The registry only runs explicitly configured Tool nodes. Each Tool node stores the authorizing agent ID and tool name in its value. Reconfigure old Tool nodes and publish a new version before running them.
+
+The runner polls queued, running and retrying states. **Cancel run** sends an authenticated POST to /api/v1/executions/{id}/cancel. Cancellation is terminal in PostgreSQL. In-flight work stops cooperatively. Transient provider failures can replay the entire graph up to three attempts with one and two second backoffs. Each attempt has a 120 second deadline. Replays can repeat model charges. If a run stays queued, check the worker and Redis settings.
 
 ### Try supervisor and worker collaboration
 Create Research, Planning and Supervisor agents from the templates. The demo defaults need no model. In a new workflow connect the following nodes. Use distinct Agent nodes and choose their saved agents in the inspector.
@@ -145,7 +181,7 @@ npm run build
 npm run e2e
 ```
 
-Playwright starts separate servers on ports 8011 and 5181 and migrates a temporary test schema. Run only against a development or test database. Set CAPTURE=1 for an updated screenshot. GitHub Actions checks both packages upon push and pull request. See [progress](PROGRESS.md) for actual run status.
+Playwright requires Redis and starts a dedicated Celery queue and separate servers on ports 8011 and 5181 and migrates a temporary test schema. Run only against a development or test database. Set CAPTURE=1 for an updated screenshot. GitHub Actions checks both packages upon push and pull request. See [progress](PROGRESS.md) for actual run status.
 
 ## Project notes
 Read the [roadmap](DEVELOPMENT_PLAN.md), [contribution guide](CONTRIBUTING.md) and [security notes](SECURITY.md). Released under the [MIT license](LICENSE).

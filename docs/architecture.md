@@ -143,3 +143,22 @@ A Parallel node stores an optional supervisor agent ID in its value. Validation 
 LangGraph represents the group as one async node. A supervisor can generate exactly one task per worker in edge order. Pydantic validates live assignments before dispatch. The planner cannot choose additional workers. Each worker gets a private input derived from the same objective. Python TaskGroup waits for all calls and cancels unfinished siblings on failure. The join constructs a fresh mapping keyed by node ID in edge order. LangGraph receives one state update and invokes the next step once. A downstream agent can synthesize the combined results.
 
 Worker trace entries contain the group ID, delegated task, provider, model and observable result. The application bounds concurrency to four workers per group and four active runs per process. Providers may queue requests internally. There are no recursive delegation loops.
+
+## Day 7 · Redis and Celery
+The in-process Day 5 task is replaced by a Celery worker. PostgreSQL stores the lifecycle and tool-call metadata. The API authenticates the owner, checks compilation, commits a queued execution and publishes its UUID as JSON. The worker loads the frozen graph and permissions again. Tests use a rollback transaction with a direct dispatch override. Playwright runs a real worker on a distinct queue with a temporary schema.
+
+```mermaid
+stateDiagram-v2
+ [*] --> queued
+ queued --> running
+ queued --> failed
+ queued --> cancelled
+ running --> retrying
+ retrying --> running
+ retrying --> cancelled
+ running --> cancelled
+ running --> succeeded
+ running --> failed
+```
+
+Row locks serialize claims. Attempt numbers prevent stale completions from replacing newer results. The worker checks cancellation approximately every 400 ms during execution and checks again before writing. Transient transport errors, timeouts and HTTP 429/502/503/504 trigger bounded replay. Retry sleeps occupy a worker slot. Redis visibility is 180 seconds with late acknowledgement. A redelivery can reclaim a running attempt older than 135 seconds. This is best-effort recovery. A crash between commit and publish or a lost early redelivery can strand a run. There is no transactional outbox or periodic reconciler. Operators can cancel and resubmit. Exactly-once effects are not guaranteed.

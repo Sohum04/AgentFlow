@@ -24,3 +24,8 @@ Live providers require server-configured model allowlists. Keep endpoints on tru
 
 ## Collaboration
 A live supervisor sees the objective, worker labels and roles. Its generated tasks are untrusted data. The saved graph fixes all destinations and model settings. Workers receive the objective and their own assignment. A downstream agent may receive all merged responses. Review model endpoints before combining providers. Cancellation of an HTTP request cannot guarantee cancellation at an external provider. Group failures discard partial results.
+
+## Day 7 tool and worker boundary
+Explicit Tool nodes require a user-owned authorizing agent and a tool on its versioned allowlist. Editing permissions does not revoke old snapshots. No agent-supplied path, command or endpoint is executed. The fixed child entry point receives validated text via stdin and an empty environment. The arithmetic parser dispatches only a small set of numeric operations. A five-second wall timeout, two-second CPU limit and output bound apply. Linux also enforces an address space limit. macOS does not. Process isolation alone is insufficient for hostile PDFs. Use trusted small test documents locally and add OS sandboxing before accepting public uploads. Treat output as untrusted.
+
+Redis is trusted infrastructure. The local script uses an owner-only Unix socket and append-only persistence. Keep broker access private and isolate environments. A worker reloads data using an execution ID. Never expose the broker to users. Retries replay whole workflows, and cancelling a local request cannot undo remote charges. No sensitive external action tools are registered.

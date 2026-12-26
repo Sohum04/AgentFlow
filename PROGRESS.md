@@ -38,3 +38,8 @@ Published [Sohum04/AgentFlow](https://github.com/Sohum04/AgentFlow) on main. Bot
 - Implemented supervisor delegation, parallel shared-input mode, ordered worker results, strict fork/join validation and worker details in saved runs. No database migration required.
 - Passed 22 backend tests including two opt-in local Ollama tests using qwen2.5-coder:1.5b, six frontend tests and four Chrome flows. Ruff, formatting, strict mypy, pip check, Alembic drift, ESLint, Prettier and production build passed. See README for preview instructions.
 - A group supports two to four direct workers and a common join. Merged state is limited to 4,000 characters. Jobs remain in-process. Day 7 tools and background processing require explicit authorization.
+
+## Day 7 · 2026-12-26
+- Applied 0cf46f1ef828 and built project-local Redis 7.2.13. Added Celery dispatch, cancellation, bounded replay, tool permissions, subprocess limits and tool call records. See README for three-terminal startup.
+- Passed 26 backend tests including two opt-in Ollama checks, six frontend tests and five Chrome flows with a separate Redis queue and Celery worker. The calculator flow returned 25.0. macOS rejected the data segment limit, so the child uses CPU and wall limits with an additional address space cap on Linux.
+- Retry and cancellation tests use controlled delivery. Failure recovery is best effort. Inline PDFs are limited by workflow state size. Next is Day 8 knowledge and retrieval, pending explicit authorization.

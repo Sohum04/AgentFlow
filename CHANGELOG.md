@@ -9,3 +9,4 @@
 - Added React Flow editing, graph validation, PostgreSQL drafts, agent snapshots and immutable workflow versions.
 - Added versioned LangGraph execution, conditional routing, bounded background runs, local and compatible model adapters, and browser result polling.
 - Added optional supervisor delegation, two-to-four-worker parallel groups, ordered merging, worker inspection and cancellation tests.
+- Added Redis-backed Celery runs, bounded retries, cancellation, frozen tool permissions and eight local tools.

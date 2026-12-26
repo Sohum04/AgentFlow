@@ -36,3 +36,8 @@ Expand with measured results and the full interview set at release.
 - **Why one LangGraph node per group?** Each worker receives an isolated input. TaskGroup provides concurrent execution and failure cancellation. A single join writes shared state, avoiding conflicting updates.
 - **How did you verify concurrency?** A two-party barrier forces both test workers to enter before either returns. A second test verifies cancellation on failure. Each independent event loop needs its own barrier.
 - **Does a stable merge make inference deterministic?** No. It fixes ordering and identity. Model outputs and provider scheduling can still vary.
+
+## Day 7
+- **Why use two stores?** Redis delivers IDs. PostgreSQL owns user authorization, snapshots, claims, attempts, results and tool metadata. A worker cannot trust a message to supply permissions.
+- **How do you handle duplicate delivery?** Lock the execution before claiming, reject active or terminal duplicates and compare the attempt again before completing. A failed publish still leaves a commit-to-broker gap.
+- **Why cooperative cancellation?** A database transition lets any API process invalidate work. Polling interrupts the local async graph without killing an unrelated task. External services may still finish.
